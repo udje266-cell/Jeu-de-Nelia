@@ -23,3 +23,7 @@ Ouvert directement, le jeu enregistre dans le navigateur (`localStorage`). Publi
 ## 3D
 
 La créature, l'œuf et le jardin sont modélisés et animés dans `assets/world.js`, sans modèle externe. Le rendu utilise [three.js](https://threejs.org) r159 (MIT). Sans WebGL, le jeu affiche la version dessinée.
+
+## Jour et nuit
+
+Le ciel suit l'horloge de l'appareil, avec un lever et un coucher du soleil calculés selon la date et le fuseau (sans localisation, donc approximatifs). Les saluts (`HELLO`) et les blagues (`JOKES`) sont dans `index.html`.

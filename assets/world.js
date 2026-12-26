@@ -8,7 +8,7 @@ function createWorld(calm){
   R.setPixelRatio(Math.min(devicePixelRatio||1,2));
   R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.5,80);
-  scene.add(new T.HemisphereLight('#ffffff','#ffc9a8',1.9));
+  const amb=new T.HemisphereLight('#ffffff','#ffc9a8',1.9);scene.add(amb);
   const sun=new T.DirectionalLight('#fff4e2',2.3);sun.position.set(-5,9,8);sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-4,near:1,far:26});sun.shadow.radius=5;sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
   const rim=new T.DirectionalLight('#ffd9f0',1.1);rim.position.set(5,4,-6);scene.add(sun,rim);
@@ -167,20 +167,47 @@ function createWorld(calm){
     [[-.9,1.2],[1,1.15],[-2.2,1.1],[2.3,1.05],[-1.3,-.2],[1.35,0],[.2,2.3],[-3,0],[3,.1]].forEach(([x,z])=>[-.35,0,.35].forEach(r=>it.push([CYL,'#5fae4a',place(x+r*.13,hillY(x,z)+.07,z,.02,.2,.02,-r)])));
     garden=batch(it);decor.add(garden);
   }
-  const clouds=[[-3.6,2.3,-9,.6],[3.9,2.7,-11,.55],[7.5,2,-10,.5]].map(([x,y,z,s])=>{const g=pivot(decor,x,y,z);g.scale.setScalar(s);const m=new T.MeshStandardMaterial({color:'#fff',roughness:1,emissive:'#fff',emissiveIntensity:.25});
+  const CLOUD=new T.MeshStandardMaterial({color:'#fff',roughness:1,emissive:'#fff',emissiveIntensity:.25});
+  const clouds=[[-3.6,2.3,-9,.6],[3.9,2.7,-11,.55],[7.5,2,-10,.5]].map(([x,y,z,s])=>{const g=pivot(decor,x,y,z);g.scale.setScalar(s);const m=CLOUD;
     [[0,0,0,.8],[-.8,-.15,0,.55],[.85,-.12,0,.6],[.3,.35,-.1,.6]].forEach(([a,b,c,r])=>{const o=ball(m,r,r*.85,r*.8,a,b,c);o.castShadow=o.receiveShadow=false;g.add(o)});return g});
-  const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:90},()=>[rnd(-9,9),rnd(1.5,11),-12]).flat(),3)),new T.PointsMaterial({color:'#fff',size:.09}));decor.add(stars);
+const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:130},()=>[rnd(-12,12),rnd(.5,12),-14]).flat(),3)),new T.PointsMaterial({color:'#fff',size:.1,transparent:true,depthWrite:false}));decor.add(stars);
+  // soleil, lune, lucioles
+  const solar=new T.Group(),halo=new T.Mesh(new T.CircleGeometry(1.75,48),new T.MeshBasicMaterial({color:'#fff3b8',transparent:true,opacity:.35,depthWrite:false}));
+  const sunBall=new T.Mesh(new T.CircleGeometry(1.2,48),new T.MeshBasicMaterial({color:'#ffd84a'}));sunBall.position.z=.05;solar.add(halo,sunBall);decor.add(solar);
+  const moon=new T.Group(),moonMat=new T.MeshBasicMaterial({color:'#fdf6da'}),crater=new T.MeshBasicMaterial({color:'#e6dcb8'});
+  const glow=new T.Mesh(new T.CircleGeometry(1.6,48),new T.MeshBasicMaterial({color:'#cfdcff',transparent:true,opacity:.16,depthWrite:false}));
+  moon.add(glow,new T.Mesh(new T.CircleGeometry(1.05,48),moonMat));[[-.35,.3,.22],[.35,.45,.13],[.25,-.3,.28],[-.4,-.4,.12]].forEach(([x,y,q])=>{const o=new T.Mesh(new T.CircleGeometry(q,24),crater);o.position.set(x,y,.05);moon.add(o)});decor.add(moon);
+  const flies=Array.from({length:12},(_,i)=>{const o=new T.Mesh(TINY,new T.MeshBasicMaterial({color:'#fff08a',transparent:true}));o.scale.setScalar(.045);o.userData={x:(i%2?1:-1)*rnd(.9,2.9),y:rnd(.3,1.9),z:rnd(-1.5,1.6),p:rnd(0,6)};decor.add(o);return o});
+  // ciel du moment : day 0 à 1, warm 0 à 1 à l'aube et au crépuscule, sun et moon = avancée de leur course (0 à 1, ou null)
+  let hour={day:1,warm:0,sun:.5,moon:null};
+  function sky(){
+    const{day,warm}=hour,a=new T.Color();
+    sun.color.copy(a.set('#dfe3ff').lerp(col('#fff4e2'),day)).lerp(col('#ff9a5c'),warm*.6);sun.intensity=mix(1.55,2.3,day);
+    const x=mix(-6,6,hour.sun??hour.moon??.5);sun.position.set(x,mix(6,9,day),8);
+    amb.color.copy(a.set('#bcc4fa').lerp(col('#ffffff'),day)).lerp(col('#ffc4b0'),warm*.4);amb.groundColor.copy(a.set('#a394b4').lerp(col('#ffc9a8'),day));amb.intensity=mix(1.45,1.9,day);
+    CLOUD.color.set('#8d9bd0').lerp(col('#fff'),day).lerp(col('#ffc9b4'),warm*.6);CLOUD.emissiveIntensity=mix(.03,.25,day);
+    stars.material.opacity=1-smooth(0,.6,day);stars.visible=day<.6;flies.forEach(o=>o.visible=day<.35);
+    sunBall.material.color.set('#ffd84a').lerp(col('#ff7b4a'),warm);halo.material.color.set('#fff3b8').lerp(col('#ffb08a'),warm);
+    // l'astre est placé par rapport à l'écran, pour rester visible sur tous les formats
+    for(const[o,k]of[[solar,hour.sun],[moon,hour.moon]]){o.visible=k!=null;if(k==null||!now)continue;
+      const e=Math.sin(PI*clamp(k)),tall=W/H<1,v=new T.Vector3(mix(-.78,.78,clamp(k)),mix(tall?-.3:-.1,tall?.84:.55,e),.5).unproject(cam).sub(cam.position).normalize();
+      o.position.copy(cam.position).addScaledVector(v,30);o.quaternion.copy(cam.quaternion);o.scale.setScalar(cam.userData.span/8)}
+  }
 
   /* ---------- Confettis et cœurs ---------- */
   const heart=new T.Shape();heart.moveTo(0,-.5);heart.bezierCurveTo(-1,.15,-.55,.8,0,.38);heart.bezierCurveTo(.55,.8,1,.15,0,-.5);
   const HEART=new T.ExtrudeGeometry(heart,{depth:.16,bevelSize:.06,bevelThickness:.06,bevelSegments:2});
-  const bits=[];
+  const zed=new T.Shape([[-.4,.5],[.4,.5],[.4,.3],[-.1,-.3],[.4,-.3],[.4,-.5],[-.4,-.5],[-.4,-.3],[.1,.3],[-.4,.3]].map(p=>new T.Vector2(...p)));
+  const ZED=new T.ExtrudeGeometry(zed,{depth:.12,bevelEnabled:false});
+  const bits=[];let zz=1;
   function burst(kind,n,y=1.4){
     if(calm())return;
     for(let i=0;i<n;i++){const h=kind==='heart',o=new T.Mesh(h?HEART:TINY,mat(h?'#ff5468':['#ffd23f','#ff8058','#fff','#5fce86','#7cc6f2'][i%5]));
       const s=h?rnd(.18,.28):rnd(.05,.1);o.scale.set(s,h?s:s*.5,s);o.position.set(rnd(-.8,.8),y+rnd(-.2,.4),.8);
       bits.push({o,s,t:0,d:h?rnd(1,1.5):rnd(1.1,1.8),v:h?[rnd(-.35,.35),rnd(1,1.7),.2]:[rnd(-2.6,2.6),rnd(2.6,5),rnd(-.5,1.6)],g:h?0:-6,w:h?0:rnd(-6,6)});scene.add(o)}
   }
+
+  function snore(){const o=new T.Mesh(ZED,mat('#ffffff',{emissive:'#ffffff',emissiveIntensity:.5})),s=rnd(.16,.26);o.position.set(.55,now.height*.72,.7);bits.push({o,s,t:0,d:2.4,v:[rnd(.2,.4),rnd(.45,.65),0],g:0,w:rnd(-.25,.1)});scene.add(o)}
 
   /* ---------- Animation ---------- */
   let now=null,stage=-1,mood='open',action=null,nextIdle=3,blink=2,time=0,yaw=0,drag=0,dragging=false,look=[0,0],lk=[0,0],show=null,night=false;
@@ -248,10 +275,10 @@ function createWorld(calm){
     let span,foot;
     if(near){span=Math.max(h*1.42,3.3);foot=.17;if(aspect<1)span/=aspect}
     else if(aspect<1){span=[5.6,5.6,6,6.4,6.7,7][s]*1.12;foot=.24}
-    else{span=[4.9,5.1,5.6,6.2,6.5,6.9][s];foot=.13}
-    const d=span/2/Math.tan(14*PI/180),cy=span*(.5-foot);cam.aspect=aspect;cam.position.set(0,cy+(near?.5:1.1),d);cam.lookAt(0,cy,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    else{span=[4.9,5.1,5.7,6.6,7.1,7.9][s];foot=.13}
+    const d=span/2/Math.tan(14*PI/180),cy=span*(.5-foot);cam.aspect=aspect;cam.position.set(0,cy+(near?.5:1.1),d);cam.lookAt(0,cy,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.userData.span=span;
   }
-  function frame(){if(!now||!W)return;view(stage,W/H,close);api.onframe?.()}
+  function frame(){if(!now||!W)return;view(stage,W/H,close);sky();api.onframe?.()}
   const px=y=>(1-(new T.Vector3(0,y,0).project(cam).y+1)/2)*H;
   const draw=()=>{if(W)R.render(scene,cam)};
   let last=0;
@@ -263,6 +290,8 @@ function createWorld(calm){
     pose(dt);
     clouds.forEach((c,i)=>{c.position.x+=dt*.09*(1+i*.3);if(c.position.x>8)c.position.x=-8});
     for(let i=bits.length;i--;){const b=bits[i];b.t+=dt;b.v[1]+=b.g*dt;b.o.position.x+=b.v[0]*dt;b.o.position.y+=b.v[1]*dt;b.o.position.z+=b.v[2]*dt;b.o.rotation.z+=b.w*dt;b.o.scale.setScalar(b.s*(1-smooth(.65,1,b.t/b.d)));if(b.t>b.d){scene.remove(b.o);b.o.material.dispose();bits.splice(i,1)}}
+    flies.forEach(o=>{if(!o.visible)return;const u=o.userData,q=time+u.p;o.position.set(u.x+Math.sin(q*.6)*.35,u.y+Math.sin(q*.9)*.25,u.z+Math.cos(q*.5)*.3);o.material.opacity=.25+.75*Math.pow(Math.sin(q*1.3),2)});
+    if(mood==='sleep'&&!action&&!show&&(zz-=dt)<0){zz=1.5;snore()}
     draw();
   }
   const still=()=>{if(calm()&&now){pose(0);draw()}};
@@ -273,7 +302,8 @@ function createWorld(calm){
     mood(m){mood=m;still()},
     crack(k){if(now&&!now.s)now.crack=k;still()},
     garden(f,t){setGarden(f,t);still()},
-    sky(g,n){ground.material.color.set(g);stars.visible=n;clouds.forEach(c=>c.visible=!n);still()},
+    ground(g){ground.material.color.set(g);still()},
+    hour(h){hour=h;sky();still()},
     act(n){if(calm()||show)return;if(!now.s)n='wobble';act(n);if(n==='pet')burst('heart',5,now.height*.75);if(n==='jump'||n==='spin')burst('confetti',10,now.height*.7)},
     evolve(from,to,done){if(calm()){set(to);still();done();return}show=null;set(from);action=null;show={from,to,t:0,phase:0,done}},
     rest(){if(show?.shell)scene.remove(show.shell.g);show=null},
@@ -282,9 +312,9 @@ function createWorld(calm){
     box(){return now&&W?{top:px(now.height),foot:px(0),h:H}:null},
     thumbs(n){ // un portrait fixe par étape
       const keep=[now,stage,decor.visible,disc.visible,R.getPixelRatio()],out=[];if(now)scene.remove(now.g);
-      decor.visible=false;disc.visible=true;R.setPixelRatio(1);R.setSize(300,300,false);
+      const real=hour;hour={day:1,warm:0,sun:.3,moon:null};sky();decor.visible=false;disc.visible=true;R.setPixelRatio(1);R.setSize(300,300,false);
       for(let s=0;s<n;s++){now=s?makeCreature(s):makeEgg();now.g.rotation.y=s?-.18:0;if(s)now.arms.forEach((o,i)=>o.rotation.z=(i?1:-1)*.3);scene.add(now.g);view(s,1,true);R.render(scene,cam);out.push(canvas.toDataURL('image/png'));scene.remove(now.g)}
-      [now,stage,decor.visible,disc.visible]=keep;R.setPixelRatio(keep[4]);if(now)scene.add(now.g);if(W){R.setSize(W,H,false);frame()}return out;
+      [now,stage,decor.visible,disc.visible]=keep;R.setPixelRatio(keep[4]);if(now)scene.add(now.g);hour=real;if(W){R.setSize(W,H,false);frame()}sky();return out;
     }};
   requestAnimationFrame(tick);
   return api;

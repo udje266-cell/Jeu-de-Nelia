@@ -22,10 +22,7 @@ button{cursor:pointer;border:0;background:none;padding:0;min-height:44px;touch-a
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
 
 /* scène : la couleur suit l'étape */
-#scene{--sky:#9ed7fb;--ground:#8fd16a;--on:#0b2c42;position:sticky;top:0;z-index:2;height:clamp(290px,40vh,360px);overflow:hidden;background:var(--sky);color:var(--on);transition:background .8s}
-#scene[data-s="3"]{--sky:#ffe07a;--ground:#9ccc5a;--on:#3d2c00}
-#scene[data-s="4"]{--sky:#b5ead2;--ground:#5fbf8a;--on:#0c3a28}
-#scene[data-s="5"]{--sky:#24335c;--ground:#245a55;--on:#ffffff}
+#scene{--sky:#9ed7fb;--sky2:#d3efff;--ground:#8fd16a;--on:#0b2c42;position:sticky;top:0;z-index:2;height:clamp(290px,40vh,360px);overflow:hidden;background:linear-gradient(var(--sky),var(--sky2) 85%);color:var(--on)}
 #scene::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-140px;height:215px;border-radius:50% 50% 0 0/40% 40% 0 0;background:var(--ground)}
 #info{position:absolute;inset:16px 20px auto;display:flex;justify-content:space-between;gap:16px;z-index:1}
 #info h1{font-size:28px}
@@ -301,7 +298,7 @@ const total=()=>Object.values(S.log).reduce((s,e)=>s+(e.p||0),0);
 const stageOf=x=>STAGES.findLastIndex(s=>x>=s.at);
 // une créature née le reste, même si on décoche ensuite
 const stageNow=()=>Math.max(stageOf(total()),S.seen);
-const petName=()=>S.name||(stageNow()?'Sans nom':'Ton œuf');
+const petName=()=>stageNow()?S.name||'Sans nom':'Ton œuf';
 const active=d=>S.log['act|d'+iso(d)]?.n||0;
 function streak(){let d=new Date(),n=0;if(!active(d))d=shift(d,-1);while(active(d)){n++;d=shift(d,-1)}return n}
 const won=f=>Object.entries(S.log).filter(([k,e])=>!/^(act|bonus)\|/.test(k)&&k.split('|')[1][0]===f&&e.n>=e.t).length;
@@ -319,6 +316,33 @@ function setCount(id,n){
     if(all||S.log['bonus|'+today])S.log['bonus|'+today]={n:+all,t:1,p:all?BONUS:0,u};
   }
   save();
+}
+
+/* ---------- L'heure du jeu est celle de l'appareil ----------
+   Pas de localisation : la latitude est devinée grâce au fuseau (heure d'été = climat tempéré, sinon tropiques). */
+function sunTimes(d=new Date()){
+  const off=m=>-new Date(d.getFullYear(),m,1).getTimezoneOffset()/60,a=off(0),b=off(6),std=Math.min(a,b);
+  let zone='';try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone}catch{}
+  const lat=a===b?10:b>a?46:-34,lon=/Paris|Brussels|Luxembourg|Monaco/.test(zone)?3:/Madrid/.test(zone)?-4:std*15;
+  const day=(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5,rad=Math.PI/180;
+  const tilt=-23.44*Math.cos(2*Math.PI*(day+10)/365)*rad,half=Math.acos(Math.max(-1,Math.min(1,-Math.tan(lat*rad)*Math.tan(tilt))))/rad/15+.07;
+  const noon=12-d.getTimezoneOffset()/60-lon/15;
+  return {rise:noon-half,set:noon+half};
+}
+function skyNow(d=new Date()){
+  const{rise,set}=sunTimes(d),h=d.getHours()+d.getMinutes()/60,ramp=(x,a,b)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+  const day=ramp(h,rise-.6,rise+.5)*(1-ramp(h,set-.5,set+.6)),bump=c=>Math.max(0,1-Math.abs(h-c)/.95),warm=Math.max(bump(rise),bump(set));
+  const len=24-(set-rise),into=(h-set+24)%24;
+  return {day,warm,sun:h>rise-.3&&h<set+.3?(h-rise)/(set-rise):null,moon:h>set+.3||h<rise-.3?into/len:null};
+}
+function blend(a,b,k){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join('')}
+function paintSky(){
+  const k=skyNow(),st=$('scene').style;
+  st.setProperty('--sky',blend(blend('#0f1a3c','#8fd0fb',k.day),'#f78f8c',k.warm*.85));
+  st.setProperty('--sky2',blend(blend('#34467f','#d9f1ff',k.day),'#ffc67d',k.warm));
+  st.setProperty('--ground',blend('#2b6a5b','#8fd16a',k.day));
+  st.setProperty('--on',k.day<.45&&k.warm<.55?'#ffffff':'#0b2c42');
+  world?.hour(k);
 }
 
 /* ---------- Mascotte ---------- */
@@ -362,14 +386,14 @@ function closeUp(el,s){const t=[120,145,110,70,38,0][s],w=Math.min(240,280-t);el
 // 3D si l'appareil le permet, sinon le dessin
 let world=null,busyShow=false;
 try{world=createWorld(calm);$('scene').classList.add('w3')}catch{}
-const GROUND=['#8fd16a','#8fd16a','#8fd16a','#a5d45c','#6cc98f','#2f7a68'];
+const GROUND=['#8fd16a','#8fd16a','#8fd16a','#a5d45c','#6cc98f','#58c08c'];
 let shown='';
 function drawPet(){
   const x=total(),s=stageNow(),c=s?0:x/STAGES[1].at,d=goals('d'),h=new Date().getHours(),all=d.length&&d.every(([i,g])=>count(i,g)>=g.t);
-  const mood=all?'happy':(h>=22||h<6)&&!active(new Date())?'sleep':'open';
+  const mood=(h>=22||h<6)&&!awake?'sleep':all?'happy':'open';
   $('scene').dataset.s=s;
   $('pet').setAttribute('aria-label',s?'Caresser '+(S.name||'la créature'):"Toucher l'œuf");
-  if(world){if(busyShow)return;world.stage(s);world.crack(c<.3?0:c);world.mood(mood);world.sky(GROUND[s],s===5);world.garden(Math.min(won('w'),18),Math.min(won('m'),8));return}
+  if(world){if(busyShow)return;world.stage(s);world.crack(c<.3?0:c);world.mood(mood);world.ground(GROUND[s]);world.garden(Math.min(won('w'),18),Math.min(won('m'),8));return}
   const face=joy?'happy':mood,key=[s,face,c>.7?2:c>.3?1:0].join();
   $('scene').style.setProperty('--size',Math.round([122,128,140,154,168,180][s]*(innerWidth>=900?1.75:1))+'px');
   if(key!==shown){shown=key;$('pet').innerHTML=creature(s,face,c);closeUp($('pet'),s)}
@@ -418,8 +442,49 @@ function speech(s){
 }
 const PET=['Hihi, ça chatouille.','Encore !','Là, juste derrière l\'oreille.','J\'ai cru voir un papillon.'];
 const CHEER=['Miam !','Et un de plus.','Je le sens pousser.','Oh, bien !','Ça, c\'est fait.'];
+const HELLO=[ // [heure de début, saluts] ; NOM devient « , Uriel » ou rien
+  [0,["Il est tard, dis donc. Tu ne dors pas ?","Chut NOM, le jardin dort.","Hein ? Quoi ? Ah, c'est toi."]],
+  [5,["Bonjour NOM. Même les oiseaux bâillent encore.","Déjà debout ? Respect.","Bonjour NOM. Tu as vu l'heure ?"]],
+  [8,["Bonjour NOM ! Bien dormi ?","Bonjour NOM. Belle matinée pour cocher un truc.","Ah, bonjour ! J'attendais que tu arrives."]],
+  [12,["Bon appétit NOM !","Coucou NOM. Tu as mangé ?","Midi passé. Mon ventre gargouille, et toi ?"]],
+  [14,["Bon après-midi NOM !","Coucou NOM. La journée se passe bien ?","Tiens, de la visite !"]],
+  [18,["Bonsoir NOM ! Alors, cette journée ?","Bonsoir NOM. Installe-toi.","Bonsoir ! Raconte, qu'est-ce que tu as fait ?"]],
+  [22,["Bonne nuit NOM. Enfin, bientôt.","Je dormais presque. Bonsoir NOM.","Bonsoir NOM. Une dernière case et au lit ?"]]];
+const JOKES={
+  all:[["Pourquoi les plongeurs plongent-ils en arrière ?","Parce que sinon, ils tombent dans le bateau."],["C'est quoi un canif ?","Un petit fien."],["Que fait une fraise sur un cheval ?","Tagada, tagada."],["Le comble pour un électricien ?","Ne pas être au courant."],["Le fruit préféré des profs d'histoire ?","Les dattes."],["Que crie une imprimante tombée à l'eau ?","J'ai papier !"],["J'ai voulu retourner vivre dans mon œuf.","Le loyer avait augmenté."],["Que fait une vache quand elle ferme les yeux ?","Du lait concentré."]],
+  am:[["J'ai mis le réveil à 6 heures.","Il dort encore."],["Pourquoi mon lit est toujours en retard ?","Il n'arrive pas à se lever."],["Ce matin, j'ai fait dix pompes.","Des pompes à vélo. C'est lourd à porter."]],
+  noon:[["À midi, je fais de la photosynthèse.","C'est long, et ça n'a aucun goût."],["Que mange un informaticien le midi ?","Des puces."]],
+  pm:[["J'ai regardé l'herbe pousser tout l'après-midi.","Le film traîne un peu au milieu."],["J'ai fait la course avec un escargot.","On ne connaît pas encore le résultat."]],
+  eve:[["Le soleil se couche à l'heure tous les soirs.","Et personne ne lui donne de points."],["J'ai rangé tout le jardin.","Non, je rigole."]],
+  night:[["J'ai compté les moutons.","Il en manque un. Impossible de dormir."],["Que dit un hibou à sa femme ?","Je t'aime, chouette."],["Qu'est-ce qui fait « zzz » la nuit ?","Une abeille. Ou moi."]]};
+// évite de ressortir la même phrase tant que les autres n'ont pas servi
+function fresh(name,list){
+  let used=[];try{used=JSON.parse(localStorage.getItem('nelia-dit-'+name))||[]}catch{}
+  let left=list.map((_,i)=>i).filter(i=>!used.includes(i));if(!left.length){left=list.map((_,i)=>i).filter(i=>i!==used.at(-1));used=[]}
+  const i=pick(left);try{localStorage.setItem('nelia-dit-'+name,JSON.stringify([...used,i]))}catch{}
+  return list[i];
+}
+const hourNow=()=>new Date().getHours();
+function joke(){
+  const h=hourNow(),k=h<5||h>=22?'night':h<12?'am':h<14?'noon':h<18?'pm':'eve';
+  return Math.random()<.5?fresh(k,JOKES[k]):fresh('all',JOKES.all);
+}
+let awake=false,talking=false,lastSeen=Date.now();
+// enchaîne plusieurs bulles, puis revient à la phrase du moment
+function tell(lines){
+  clearTimeout(sayTimer);talking=true;awake=true;$('bubble').textContent=lines[0];drawPet();
+  sayTimer=setTimeout(()=>{if(lines.length>1)return tell(lines.slice(1));talking=awake=false;joy=0;say(speech(stageNow()));drawPet()},1700+lines[0].length*55);
+}
+function greet(){
+  if($('hello').open||$('grow').open||busyShow)return;
+  const h=hourNow(),night=h>=22||h<6;
+  if(!stageNow()){tell([fresh('oeuf',night?["« Rrr… pfff… » Ça ronfle là-dedans.","L'œuf dort. Il a tiré la nuit sur lui."]:["« Mmf mmf ! » Ça doit vouloir dire bonjour.","« Toc toc. » On te salue de l'intérieur."]),speech(0)]);world?.act('wobble');return}
+  const away=goals('d').length&&total()&&![0,1,2,3].some(n=>active(shift(new Date(),-n)));
+  const hi=away?`Te revoilà${S.user?', '+S.user:''} ! On reprend doucement ?`:fresh('salut'+HELLO.findLastIndex(x=>h>=x[0]),HELLO.findLast(x=>h>=x[0])[1]).replace(' NOM',S.user?', '+S.user:'').replace('Chut,','Chut');
+  tell([hi,...joke()]);world?.act('wave');
+}
 let sayTimer=0,joy=0;
-function say(t,ms=0){clearTimeout(sayTimer);$('bubble').textContent=t;if(ms)sayTimer=setTimeout(()=>{joy=0;say(speech(stageNow()));drawPet()},ms)}
+function say(t,ms=0){clearTimeout(sayTimer);talking=false;if(ms)awake=true;$('bubble').textContent=t;if(ms)sayTimer=setTimeout(()=>{joy=0;awake=false;say(speech(stageNow()));drawPet()},ms)}
 
 /* ---------- Affichage ---------- */
 const icon=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -469,8 +534,8 @@ function render(){
   const f=document.activeElement?.dataset,key=f?.id&&[f.act,f.id];
   path?renderPath():renderGoals();
   if(key)(document.querySelector(`[data-act="${key[0]}"][data-id="${key[1]}"]`)||document.querySelector(`.check[data-id="${key[1]}"]`))?.focus({preventScroll:true});
-  garden();drawPet();
-  if(!joy)say(speech(s));
+  garden();drawPet();paintSky();
+  if(!joy&&!talking)say(speech(s));
   drawn=iso(new Date())+h;
 }
 function celebrate(){
@@ -518,7 +583,7 @@ function welcome(){
   if(world)world.attach($('hello-art'),true);else{$('hello-art').innerHTML=creature(stageNow());closeUp($('hello-art'),stageNow())}
 }
 const setUser=n=>{S.user=n;S.userU=Date.now();save();$('hello').close()};
-$('hello').addEventListener('close',()=>{if(world)world.attach($('scene'));render();celebrate()});
+$('hello').addEventListener('close',()=>{if(world)world.attach($('scene'));render();celebrate();greet()});
 $('hello').addEventListener('cancel',e=>{e.preventDefault();setUser('')});
 $('hello-form').onsubmit=e=>{e.preventDefault();const n=$('u-name').value.trim();n?setUser(n):$('u-name').focus()};
 function feed(box,gain){
@@ -570,7 +635,8 @@ const ACT={
   }
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)ACT[b.dataset.act](b)});
-$('pet').onclick=()=>{if(moved>8){moved=0;return}joy=1;say(stageNow()?pick(PET):'Toc toc. Ça remue à l\'intérieur.',2600);drawPet();world?world.act('pet'):hop()};
+$('pet').onclick=()=>{if(moved>8){moved=0;return}joy=1;say(stageNow()?pick(PET):'Toc toc. Ça remue à l\'intérieur.',2600);drawPet();world?world.act('pet'):hop();
+  if(stageNow()&&Math.random()<.34)tell(joke())};
 $('edit-form').onchange=timesLabel;
 $('edit-form').onsubmit=e=>{
   e.preventDefault();
@@ -585,8 +651,12 @@ $('edit-form').onsubmit=e=>{
 };
 $('rename-form').onsubmit=e=>{e.preventDefault();const n=$('r-name').value.trim();if(!n)return;S[renaming]=n;S[renaming+'U']=Date.now();save();$('rename').close();render()};
 addEventListener('hashchange',render);
-const refresh=()=>{if(!document.hidden&&drawn!==iso(new Date())+new Date().getHours())render()};
-document.addEventListener('visibilitychange',()=>{refresh();push()});
+const refresh=()=>{if(!document.hidden)paintSky();if(!document.hidden&&drawn!==iso(new Date())+new Date().getHours())render()};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)lastSeen=Date.now();
+  refresh();push();
+  if(!document.hidden&&Date.now()-lastSeen>5*60000)greet(); // de retour après cinq minutes
+});
 setInterval(refresh,30000);
 matchMedia('(min-width:900px)').addEventListener('change',render);
 
@@ -595,7 +665,7 @@ function start(d){
   render();
   if(d?.edit)openEdit(d.edit.id,d.edit.f,d.edit);
   welcome();if(d?.user)$('u-name').value=d.user;
-  if(!$('hello').open)celebrate();if(d?.pet)$('p-name').value=d.pet;
+  if(!$('hello').open){celebrate();greet()}if(d?.pet)$('p-name').value=d.pet;
   connect();
 }
 window.claude?.hot?.snapshot(()=>({tab,
