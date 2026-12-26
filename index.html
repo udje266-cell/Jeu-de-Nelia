@@ -10,11 +10,13 @@
 <link rel="apple-touch-icon" href="icones/180.png">
 <meta name="theme-color" content="#9ed7fb">
 <meta name="apple-mobile-web-app-title" content="Nelia">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;
+  --bg:#ffffff;--ink:#17181c;--soft:#62656d;
+  --line:#e4e5e8;--fill:#f2f2f4;--ok:#168a4e;--on-ok:#fff}
+@supports(color:light-dark(#fff,#000)){:root{
   --bg:light-dark(#ffffff,#131417);--ink:light-dark(#17181c,#f3f3f1);--soft:light-dark(#62656d,#a4a7ae);
-  --line:light-dark(#e4e5e8,#2c2e34);--fill:light-dark(#f2f2f4,#212328);--ok:light-dark(#168a4e,#43c47d);--on-ok:light-dark(#fff,#0a2415)}
+  --line:light-dark(#e4e5e8,#2c2e34);--fill:light-dark(#f2f2f4,#212328);--ok:light-dark(#168a4e,#43c47d);--on-ok:light-dark(#fff,#0a2415)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -25,6 +27,8 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+#boot{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;background:#9ed7fb;color:#0b2c42;text-align:center;font-size:18px;font-weight:600}#boot img{width:180px;height:180px;border-radius:40px;margin-bottom:14px}#boot button{margin-top:18px;padding:0 24px;min-height:50px;border-radius:12px;background:#17181c;color:#fff}
 
 /* scène : la couleur suit l'étape */
 #scene{--sky:#9ed7fb;--sky2:#d3efff;--ground:#8fd16a;--on:#0b2c42;position:sticky;top:0;z-index:2;height:clamp(290px,40vh,360px);overflow:hidden;background:linear-gradient(var(--sky),var(--sky2) 85%);color:var(--on)}
@@ -48,7 +52,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 #garden i{position:absolute;translate:-50% 0}
 #garden svg{display:block;width:100%;height:100%}
 #bubble{position:absolute;left:50%;bottom:calc(var(--foot,26px) + 8px + var(--size,150px));translate:-50% 0;width:max-content;max-width:calc(100% - 32px);padding:7px 14px;border-radius:14px;background:#fff;color:#17181c;font-weight:500;font-size:15px;text-align:center;line-height:1.35;z-index:1}
-#bar{position:absolute;inset:auto 0 0;height:8px;background:color-mix(in srgb,var(--on) 18%,transparent)}
+#bar{position:absolute;inset:auto 0 0;height:8px;background:rgba(0,0,0,.15);background:color-mix(in srgb,var(--on) 18%,transparent)}
 #bar i{display:block;height:100%;background:var(--on);transition:width .6s}
 
 main{padding:0 20px 120px;max-width:720px;margin:auto}
@@ -86,7 +90,7 @@ main{padding:0 20px 120px;max-width:720px;margin:auto}
 textarea{font:inherit;font-size:16px;color:inherit;width:100%;height:110px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);resize:none;overflow-wrap:anywhere}dialog .msg{min-height:22px;margin:10px 0;color:var(--soft);font-size:15px}dialog .lead{margin-bottom:16px}
 .two{display:grid;grid-template-columns:1fr 2fr;gap:12px}select{font:inherit;color:inherit;width:100%;min-height:52px;font-size:17px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);margin-bottom:20px}
 #hit{position:absolute;inset:0;width:100%;height:100%;z-index:3;cursor:pointer;touch-action:none}
-#shop{height:calc(100dvh - clamp(290px,40vh,360px));max-height:none;padding-top:16px}#shop::backdrop{background:none}
+#shop{height:calc(100vh - clamp(290px,40vh,360px));height:calc(100dvh - clamp(290px,40vh,360px));max-height:none;padding-top:16px}#shop::backdrop{background:none}
 #shop header{display:flex;align-items:center;gap:12px;margin-bottom:12px}#shop h2{margin:0;flex:1}#shop header b{display:flex;align-items:center;gap:7px;font-size:20px}
 #shop-msg{min-height:22px;margin:10px 0;font-size:15px;color:var(--soft)}
 #items{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
@@ -118,7 +122,7 @@ textarea{font:inherit;font-size:16px;color:inherit;width:100%;height:110px;paddi
 #cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;max-width:460px}
 #cal span{color:var(--soft);font-size:13px}
 #cal i{font-style:normal;font-weight:500;font-size:15px;border-radius:10px;padding:9px 0;background:var(--fill)}
-#cal .a{background:color-mix(in srgb,var(--ok) 35%,var(--bg))}#cal .b{background:var(--ok);color:var(--on-ok)}
+#cal .a{background:#9fd3b6;background:color-mix(in srgb,var(--ok) 35%,var(--bg))}#cal .b{background:var(--ok);color:var(--on-ok)}
 #cal .out{background:none;color:var(--soft)}#cal .today{outline:2px solid var(--ink);outline-offset:-2px}
 .note{color:var(--soft);font-size:14px;margin-top:10px}.note a{color:inherit}
 .plain{font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:0 6px}
@@ -126,7 +130,7 @@ textarea{font:inherit;font-size:16px;color:inherit;width:100%;height:110px;paddi
 dialog{border:0;padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--ink);overflow:auto}
 dialog::backdrop{background:#000a}
 dialog h2{font-size:24px;margin-bottom:20px}
-.sheet{width:100%;max-width:560px;max-height:92dvh;margin:auto auto 0;border-radius:22px 22px 0 0}
+.sheet{width:100%;max-width:560px;max-height:92vh;max-height:92dvh;margin:auto auto 0;border-radius:22px 22px 0 0}
 label,legend{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding:0}
 input[type=text]{width:100%;min-height:52px;font-size:17px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);margin-bottom:20px}
 fieldset{border:0;padding:0;margin:0 0 20px}
@@ -147,7 +151,7 @@ fieldset{border:0;padding:0;margin:0 0 20px}
 #grow,#hello{width:100%;height:100%;max-width:none;max-height:none;text-align:center}
 #grow,#hello{padding:0 16px 28px}
 #grow[open],#hello[open]{display:grid;place-content:start center;justify-items:center;gap:12px}
-#grow .art,#hello .art{position:relative;width:100vw;height:max(230px,100dvh - 380px)}
+#grow .art,#hello .art{position:relative;width:100vw;height:max(230px,100vh - 380px);height:max(230px,100dvh - 380px)}
 #hello{background:#9ed7fb;color:#0b2c42}
 #grow h2,#hello h2{font-size:clamp(30px,8.500vw,40px);margin:0;outline:0;text-wrap:balance}#grow p,#hello p{max-width:32ch;font-size:17px}
 #grow form,#hello form{display:grid;gap:10px;width:min(100%,340px);justify-items:center;margin-top:8px}
@@ -174,6 +178,27 @@ body.path #scene{display:none}
 </style>
 </head>
 <body>
+<div id="boot"><img src="icones/192.png" alt=""><p id="boot-text" role="status">Un instant…</p><button id="boot-again" hidden onclick="location.reload()">Réessayer</button></div>
+<script>
+// Écrit pour les vieux navigateurs aussi : si le jeu ne démarre pas, on explique pourquoi au lieu de rester bloqué.
+(function(){
+  var old=!(window.CSS&&CSS.supports&&CSS.supports('inset','0')),done=false,b=function(i){return document.getElementById(i)};
+  function stop(t){if(done||!b('boot'))return;b('boot-text').textContent=t;b('boot-again').hidden=false}
+  if(old)return stop("Ton navigateur est trop ancien pour le jeu. Mets à jour Google Chrome dans le Play Store, puis réessaie.");
+  addEventListener('error',function(e){if(e.message)stop("Le jeu n'a pas réussi à démarrer. Mets à jour Google Chrome dans le Play Store, puis réessaie.")});
+  setTimeout(function(){stop("C'est plus long que prévu. Vérifie ta connexion, puis réessaie.")},20000);
+  function add(n,f){if(!Array.prototype[n])Object.defineProperty(Array.prototype,n,{value:f})}
+  add('at',function(i){return this[i<0?this.length+i:i]});
+  add('findLastIndex',function(f){for(var i=this.length-1;i>=0;i--)if(f(this[i],i,this))return i;return -1});
+  add('findLast',function(f){return this[this.findLastIndex(f)]});
+  addEventListener('DOMContentLoaded',function(){
+    // la police ne retarde pas l'affichage
+    var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap';document.head.appendChild(l);
+    // l'écran d'attente s'affiche avant la préparation de la 3D
+    setTimeout(function(){try{jeu();done=true;b('boot').remove()}catch(e){console.error(e);stop("Le jeu n'a pas réussi à démarrer. Mets à jour Google Chrome dans le Play Store, puis réessaie.")}},60);
+  });
+})();
+</script>
 <div id="scene">
   <div id="info"></div>
   <div id="garden" aria-hidden="true"></div>
@@ -242,11 +267,11 @@ body.path #scene{display:none}
   <button class="main" id="grow-ok"></button><button type="button" class="plain" id="grow-later" data-act="close">Choisir plus tard</button></form></div></dialog>
 <div id="toast" role="status" hidden><span id="toast-text"></span><button class="plain" data-act="undo">Annuler</button></div>
 
-<script src="assets/three.min.js"></script>
-<script src="assets/world.js"></script>
-<script src="assets/sound.js"></script>
+<script defer src="assets/three.min.js"></script>
+<script defer src="assets/world.js"></script>
+<script defer src="assets/sound.js"></script>
 <script>
-{
+function jeu(){
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const plural=(n,one,many)=>n+' '+(n>1?many:one);
