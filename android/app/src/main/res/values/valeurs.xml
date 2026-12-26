@@ -1,0 +1,5 @@
+<resources>
+    <color name="ciel">#9ED7FB</color>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://jeu-de-nelia.onrender.com\"}}]</string>
+    <style name="Nelia" parent="android:Theme.Translucent.NoTitleBar" />
+</resources>

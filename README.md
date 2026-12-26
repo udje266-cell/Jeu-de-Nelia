@@ -42,9 +42,15 @@ Le jeu est une appli web installable (`manifest.webmanifest`, `sw.js`) qui march
 
 Les rappels passent par une fonction Supabase (`supabase/`) :
 
+Cette installation est en ligne : le site est sur Render (déployé à chaque envoi sur la branche), les rappels sur le projet Supabase `jeu-de-nelia`. Pour refaire ailleurs :
+
 1. appliquer `supabase/migrations/` ;
 2. déployer la fonction `rappels` sans vérification de JWT ;
 3. lancer `supabase/planifier.sql` avec la référence du projet ;
 4. mettre l'adresse de la fonction dans `RAPPELS`, dans `index.html`.
 
 Le serveur ne garde que l'adresse de notification, les heures et le fuseau. Le texte du rappel est écrit sur le téléphone par `sw.js`. La progression reste sur l'appareil ; elle se déplace avec le code de Parcours > Sauvegarde.
+
+### APK Android
+
+`android/` contient une petite appli qui ouvre le site en plein écran (Trusted Web Activity) : `cd android && gradle assembleRelease`, avec le SDK Android. La signature se règle dans `android/cle.properties` (`fichier=` et `motdepasse=`), qui ne doit jamais être envoyé ici. L'empreinte de la clé est déclarée dans `.well-known/assetlinks.json`.

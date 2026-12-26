@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+// clé de signature : cle.properties, jamais dans le dépôt (voir README)
+def cle = new Properties()
+def f = rootProject.file('cle.properties')
+if (f.exists()) f.withInputStream { cle.load(it) }
+android {
+    namespace 'com.onrender.jeudenelia'
+    compileSdk 36
+    defaultConfig { applicationId 'com.onrender.jeudenelia'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+    signingConfigs { release { if (f.exists()) { storeFile file(cle.fichier); storePassword cle.motdepasse; keyAlias 'nelia'; keyPassword cle.motdepasse } } }
+    buildTypes { release { minifyEnabled false; if (f.exists()) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

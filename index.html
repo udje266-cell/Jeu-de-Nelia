@@ -309,7 +309,7 @@ function save(){
 }
 
 /* ---------- Appli installée : hors ligne et rappels ---------- */
-const RAPPELS=''; // adresse de la fonction Supabase, voir README ; vide = pas de rappels
+const RAPPELS='https://vmqbsngxyilfwoafzjzz.supabase.co/functions/v1/rappels'; // adresse de la fonction Supabase, voir README ; vide = pas de rappels
 const HOSTED=!window.claude&&location.protocol.startsWith('http')&&'serviceWorker' in navigator;
 const canRemind=()=>HOSTED&&RAPPELS&&'PushManager' in window&&'Notification' in window;
 const APPLE=/iPhone|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
