@@ -1,0 +1,2 @@
+[functions.rappels]
+verify_jwt = false

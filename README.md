@@ -35,3 +35,16 @@ Le ciel suit l'horloge de l'appareil, avec un lever et un coucher du soleil calc
 - Les sons sont fabriqués par le navigateur dans `assets/sound.js`, sans fichier audio.
 - La saison suit le calendrier. La météo est inventée et change toutes les six heures : ce n'est pas la météo réelle.
 - Paquets : au 3e jour de suite, puis tous les 7 jours (objets rares `RARE`, puis pièces), le jour de l'anniversaire, et parfois au hasard. Visiteurs du jardin : `GUESTS`.
+
+## Installer sur un téléphone, avec des rappels
+
+Le jeu est une appli web installable (`manifest.webmanifest`, `sw.js`) qui marche hors ligne. Il suffit d'un hébergement statique en HTTPS, sans étape de construction.
+
+Les rappels passent par une fonction Supabase (`supabase/`) :
+
+1. appliquer `supabase/migrations/` ;
+2. déployer la fonction `rappels` sans vérification de JWT ;
+3. lancer `supabase/planifier.sql` avec la référence du projet ;
+4. mettre l'adresse de la fonction dans `RAPPELS`, dans `index.html`.
+
+Le serveur ne garde que l'adresse de notification, les heures et le fuseau. Le texte du rappel est écrit sur le téléphone par `sw.js`. La progression reste sur l'appareil ; elle se déplace avec le code de Parcours > Sauvegarde.
