@@ -76,6 +76,9 @@ main{padding:0 20px 120px;max-width:720px;margin:auto}
 #care.egg{grid-template-columns:1fr 1.35fr;align-items:center}#care p{color:var(--soft);font-size:14px;line-height:1.35}
 .coin{width:18px;height:18px;border-radius:50%;background:#f39c12;box-shadow:inset 0 0 0 3px #ffc93c,0 0 0 1.5px #b86e00;display:inline-block;flex:none}
 #sound{position:absolute;right:10px;bottom:14px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;z-index:2}
+#gift,#guest{position:absolute;left:0;top:0;width:64px;height:64px;margin:-32px;border-radius:50%;z-index:2}
+#album{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}#album li{display:grid;justify-items:center;padding:10px 6px;border-radius:16px;background:var(--fill);font-weight:600;font-size:14px;text-align:center}#album img{width:72px;height:72px;border-radius:12px;background:light-dark(transparent,#cfd6e2)}#album .later img{filter:brightness(0);opacity:.18}
+.two{display:grid;grid-template-columns:1fr 2fr;gap:12px}select{font:inherit;color:inherit;width:100%;min-height:52px;font-size:17px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);margin-bottom:20px}
 #hit{position:absolute;inset:0;width:100%;height:100%;z-index:3;cursor:pointer;touch-action:none}
 #shop{height:calc(100dvh - clamp(290px,40vh,360px));max-height:none;padding-top:16px}#shop::backdrop{background:none}
 #shop header{display:flex;align-items:center;gap:12px;margin-bottom:12px}#shop h2{margin:0;flex:1}#shop header b{display:flex;align-items:center;gap:7px;font-size:20px}
@@ -171,6 +174,8 @@ body.path #scene{display:none}
   <button id="pet" type="button"></button>
   <p id="bubble" aria-live="polite"></p>
   <button id="sound" type="button" data-act="sound"></button>
+  <button id="gift" type="button" data-act="gift" aria-label="Ouvrir le paquet" hidden></button>
+  <button id="guest" type="button" data-act="guest" hidden></button>
   <button id="hit" type="button" aria-label="Renvoyer la balle" hidden></button>
   <div id="bar"><i></i></div>
 </div>
@@ -205,6 +210,9 @@ body.path #scene{display:none}
   <input type="text" id="r-name" maxlength="20" autocomplete="off" required>
   <div class="acts"><button class="main">Enregistrer</button><button type="button" class="plain" data-act="close">Annuler</button></div>
 </form></dialog>
+<dialog id="bday" class="sheet" aria-labelledby="bday-title"><form id="bday-form"><h2 id="bday-title">Ton anniversaire</h2>
+  <div class="two"><div><label for="b-day">Jour</label><select id="b-day"></select></div><div><label for="b-month">Mois</label><select id="b-month"></select></div></div>
+  <div class="acts"><button class="main">Enregistrer</button><button type="button" class="plain" data-act="close">Annuler</button><button type="button" class="plain" id="b-del" data-act="nobday">Retirer</button></div></form></dialog>
 <dialog id="shop" class="sheet" aria-labelledby="shop-title"><header><h2 id="shop-title">Boutique</h2><b id="shop-coins"></b><button type="button" class="tool" data-act="close" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="seg" id="shelf"><label><input type="radio" name="shelf" value="wear"><span>À porter</span></label><label><input type="radio" name="shelf" value="decor"><span>Jardin</span></label><label><input type="radio" name="shelf" value="food"><span>Manger</span></label></div>
   <p id="shop-msg" role="status"></p><ul id="items"></ul></dialog>
@@ -239,9 +247,11 @@ const STAGES=[ // points nécessaires pour atteindre chaque étape
 const POINTS={d:10,w:30,m:80}, BONUS=10; // BONUS : tous les objectifs du jour réussis
 // boutique : un point gagné donne aussi une pièce. slot = endroit où ça se porte
 const ITEMS={
-  wear:{fete:['Chapeau de fête',60,'head'],rondes:['Lunettes rondes',80,'eyes'],echarpe:['Écharpe',90,'neck'],bonnet:['Bonnet',120,'head'],noeud:['Nœud papillon',120,'neck'],soleil:['Lunettes de soleil',150,'eyes'],paille:['Chapeau de paille',180,'head'],haut:['Haut-de-forme',300,'head'],couronne:['Couronne',600,'head']},
-  decor:{champignons:['Champignons',80],lanterne:['Lanterne',150],banc:['Banc',200],mare:['Mare au canard',350],cabane:['Petite maison',500]},
+  wear:{fete:['Chapeau de fête',60,'head'],rondes:['Lunettes rondes',80,'eyes'],echarpe:['Écharpe',90,'neck'],bonnet:['Bonnet',120,'head'],noeud:['Nœud papillon',120,'neck'],soleil:['Lunettes de soleil',150,'eyes'],paille:['Chapeau de paille',180,'head'],haut:['Haut-de-forme',300,'head'],couronne:['Couronne',600,'head'],etoile:['Serre-tête étoile',0,'head',1],ailes:['Ailes de papillon',0,'back',1]},
+  decor:{champignons:['Champignons',80],lanterne:['Lanterne',150],banc:['Banc',200],mare:['Mare au canard',350],cabane:['Petite maison',500],ballons:['Ballons',0,null,1],moulin:['Moulin',0,null,1]},
   food:{baies:['Baies',0],cookie:['Cookie',5],glace:['Glace',10],gateau:['Gâteau',20]}};
+const RARE=['etoile','ballons','ailes','moulin']; // le 1 final : jamais en vente, seulement dans les paquets de 7 jours
+const GUESTS={escargot:['Escargot',"Il est parti hier. Il arrive à l'instant."],papillon:['Papillon',"Il s'est posé sur mon nez."],oiseau:['Oiseau',"Il connaît une seule chanson, mais il la chante bien."],lapin:['Lapin',"Il cherchait des carottes. On a parlé de toi."],herisson:['Hérisson',"Un câlin ? Heu… de loin."],chouette:['Chouette',"Elle a dit « hou ». Je suis d'accord avec elle."]};
 const MEALS=4; // repas par jour, ensuite elle n'a plus faim
 const FREQ={
   d:{title:"Aujourd'hui",add:'Ajouter un objectif du jour',empty:'Rien de prévu pour la journée.',per:'par jour',
@@ -260,10 +270,11 @@ const period=(f,d=new Date())=>f==='d'?'d'+iso(d):f==='w'?'w'+iso(monday(d)):'m'
 
 /* ---------- Données ----------
    S.goals[id] = {title,f,t,c,u,del}   S.log["id|période"] = {n,t,p,u}
-   Dans le journal aussi : act (avancées du jour), bonus, fed (repas), play (meilleur échange), buy-… (achats, c = prix, i = article).
+   Dans le journal aussi : act (avancées du jour), bonus, fed (repas), play (meilleur échange), buy-… (achats, c = prix, i = article),
+   gift-… (paquets : n = 1 une fois ouvert, c négatif = pièces reçues), guest-… (visiteurs salués).
    Chaque élément porte sa date de modification (u) : deux appareils fusionnent sans s'écraser. */
 const KEY='nelia-v1';
-let S={name:'',nameU:0,user:'',userU:0,seen:0,outfit:{off:[]},outfitU:0,bed:0,bedU:0,goals:{},log:{}};
+let S={name:'',nameU:0,user:'',userU:0,seen:0,outfit:{off:[]},outfitU:0,bed:0,bedU:0,bday:'',bdayU:0,goals:{},log:{}};
 const newest=(into,from)=>{for(const k in from||{})if(!into[k]||from[k].u>into[k].u)into[k]={...from[k]}};
 function merge(o){
   if(!o)return;
@@ -271,6 +282,7 @@ function merge(o){
   if((o.userU||0)>S.userU){S.user=o.user;S.userU=o.userU}
   if((o.outfitU||0)>S.outfitU){S.outfit=o.outfit;S.outfitU=o.outfitU}
   if((o.bedU||0)>S.bedU){S.bed=o.bed;S.bedU=o.bedU}
+  if((o.bdayU||0)>S.bdayU){S.bday=o.bday;S.bdayU=o.bdayU}
   S.seen=Math.max(S.seen,o.seen||0);
   newest(S.goals,o.goals);newest(S.log,o.log);
 }
@@ -285,7 +297,7 @@ let cloud=null,ready=false,status='Enregistré sur cet appareil uniquement.';
 const remote={},busy={};
 const canon=v=>v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>k+':'+canon(v[k])).join()+'}':JSON.stringify(v);
 function docs(){
-  const out={core:{name:S.name,nameU:S.nameU,user:S.user,userU:S.userU,seen:S.seen,outfit:S.outfit,outfitU:S.outfitU,bed:S.bed,bedU:S.bedU,goals:S.goals}};
+  const out={core:{name:S.name,nameU:S.nameU,user:S.user,userU:S.userU,seen:S.seen,outfit:S.outfit,outfitU:S.outfitU,bed:S.bed,bedU:S.bedU,bday:S.bday,bdayU:S.bdayU,goals:S.goals}};
   for(const k in S.log){const id='log-'+k.split('|')[1].slice(1,8);(out[id]??={log:{}}).log[k]=S.log[k]}
   return out;
 }
@@ -333,7 +345,7 @@ const stageNow=()=>Math.max(stageOf(total()),S.seen);
 const petName=()=>stageNow()?S.name||'Sans nom':'Ton œuf';
 const active=d=>S.log['act|d'+iso(d)]?.n||0;
 function streak(){let d=new Date(),n=0;if(!active(d))d=shift(d,-1);while(active(d)){n++;d=shift(d,-1)}return n}
-const won=f=>Object.entries(S.log).filter(([k,e])=>!/^(act\||bonus\||fed\||play\||buy-)/.test(k)&&k.split('|')[1][0]===f&&e.n>=e.t).length;
+const won=f=>Object.entries(S.log).filter(([k,e])=>!/^(act\||bonus\||fed\||play\||buy-|gift-|guest-)/.test(k)&&k.split('|')[1][0]===f&&e.n>=e.t).length;
 const points=(g,n)=>Math.round(POINTS[g.f]*Math.min(n,g.t)/g.t);
 
 const coins=()=>Math.max(0,total()-Object.values(S.log).reduce((a,e)=>a+(e.c||0),0));
@@ -341,6 +353,34 @@ const owns=i=>Object.values(S.log).some(e=>e.i===i);
 function buy(i,cost){S.log['buy-'+newId()+'|'+period('d')]={n:1,t:1,p:0,c:cost,i,u:Date.now()}}
 const note=k=>S.log[k+'|'+period('d')];
 function mark(k,n){S.log[k+'|'+period('d')]={n,t:1,p:0,u:Date.now()}}
+
+/* ---------- Surprises ---------- */
+// tirage stable : le même sur tous les appareils
+function chance(t){let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;h=Math.imul(h,2246822507);h^=h>>>13;return (h>>>0)/4294967296}
+function isBday(d=new Date()){
+  if(!S.bday)return false;
+  const leap=new Date(d.getFullYear(),2,0).getDate()===29,day=S.bday==='02-29'&&!leap?'02-28':S.bday;
+  return iso(d).slice(5)===day;
+}
+const waiting=()=>Object.keys(S.log).find(k=>k.startsWith('gift-')&&!S.log[k].n);
+// u:1 : un paquet déjà ouvert sur un autre appareil gagne toujours la fusion
+function drop(kind){const k='gift-'+kind+'|'+period('d');if(!S.log[k]){S.log[k]={n:0,t:1,p:0,u:1};save()}}
+function dropGifts(){
+  const today=iso(new Date());
+  // une seule fête par an, même si la date est modifiée ensuite
+  if(isBday()&&!Object.keys(S.log).some(k=>k.startsWith('gift-fete|d'+today.slice(0,4))))drop('fete');
+  if(!active(new Date()))return;
+  const n=streak();
+  if(n===3||n%7===0)drop('serie'+n);
+  else if(chance('paquet'+today)<.2)drop('trouve');
+}
+// un visiteur passe certaines tranches de trois heures
+function visitor(){
+  const d=new Date(),h=d.getHours(),slot=iso(d)+'/'+Math.floor(h/3),o=outside();
+  if(S.log['guest-'+Math.floor(h/3)+'|'+period('d')]||chance('visite'+slot)>.5)return null;
+  const l=o.weather==='pluie'?['escargot']:skyNow().day<.4?['herisson','chouette']:o.season==='hiver'?['oiseau','lapin']:['escargot','papillon','oiseau','lapin'];
+  return l[Math.floor(chance('qui'+slot)*l.length)];
+}
 
 function setCount(id,n){
   const g=S.goals[id],u=Date.now(),was=count(id,g);
@@ -436,7 +476,7 @@ function creature(s,mood='open',crack=0){
 function closeUp(el,s){const t=[120,145,110,70,38,0][s],w=Math.min(240,280-t);el.firstChild.setAttribute('viewBox',`${120-w/2} ${t} ${w} ${280-t}`)}
 // 3D si l'appareil le permet, sinon le dessin
 const sound=createSound();
-let world=null,busyShow=false;
+let world=null,busyShow=false,leaving=false;
 try{world=createWorld(calm);$('scene').classList.add('w3')}catch{}
 const GROUND=['#8fd16a','#8fd16a','#8fd16a','#a5d45c','#6cc98f','#58c08c'];
 let shown='';
@@ -445,7 +485,7 @@ function drawPet(){
   const mood=(h>=22||h<6||S.bed)&&!awake?'sleep':all?'happy':'open';
   $('scene').dataset.s=s;
   $('pet').setAttribute('aria-label',s?'Caresser '+(S.name||'la créature'):"Toucher l'œuf");
-  if(world){if(busyShow)return;world.stage(s);world.crack(c<.3?0:c);world.mood(mood);world.ground({hiver:'#eaf2f8',automne:'#bdb35a'}[outside().season]||GROUND[s]);world.season(outside().season,outside().weather);world.wear(S.outfit);world.bed(!!S.bed&&s>0);world.decor(Object.keys(ITEMS.decor).filter(i=>owns(i)&&!S.outfit.off.includes(i)));world.garden(Math.min(won('w'),18),Math.min(won('m'),8));return}
+  if(world){if(busyShow)return;world.stage(s);world.crack(c<.3?0:c);world.mood(mood);world.ground({hiver:'#eaf2f8',automne:'#bdb35a'}[outside().season]||GROUND[s]);world.season(outside().season,outside().weather);world.wear(S.outfit);world.bed(!!S.bed&&s>0);world.decor(Object.keys(ITEMS.decor).filter(i=>owns(i)&&!S.outfit.off.includes(i)));world.garden(Math.min(won('w'),18),Math.min(won('m'),8));world.gift(!!waiting());world.party(isBday());if(!leaving)world.guest(visitor());return}
   const face=joy?'happy':mood,key=[s,face,c>.7?2:c>.3?1:0].join();
   $('scene').style.setProperty('--size',Math.round([122,128,140,154,168,180][s]*(innerWidth>=900?1.75:1))+'px');
   if(key!==shown){shown=key;$('pet').innerHTML=creature(s,face,c);closeUp($('pet'),s)}
@@ -453,6 +493,7 @@ function drawPet(){
 if(world){
   world.onframe=()=>{const b=world.canvas.parentElement===$('scene')&&world.box();if(!b)return;$('scene').style.setProperty('--foot',Math.round(b.h-b.foot)+'px');$('scene').style.setProperty('--size',Math.round(b.foot-b.top)+'px')};
   world.onsnore=()=>{if($('scene').offsetParent!==null||innerWidth>=900)sound.play('snore')};
+  world.onspots=(a,b)=>{for(const[e,p]of[[$('gift'),a],[$('guest'),b]]){e.hidden=!p||world.playing;if(p)e.style.transform=`translate(${p.x}px,${p.y}px)`}};
   world.attach($('scene'));
   let px=null;
   $('pet').addEventListener('pointerdown',e=>{px=e.clientX;moved=0});
@@ -497,6 +538,8 @@ const WISH={'a un petit creux':["J'ai un petit creux. Tu as des baies ?","Mon ve
 const SKYTALK={neige:["Il neige ! Tire la langue, c'est gratuit.","J'ai fait un bonhomme de neige. Il me ressemble."],pluie:["Il pleut. Mes feuilles adorent.","Il pleut. Le jardin prend sa douche."],feuilles:["Les feuilles tombent. J'en ai attrapé trois.","L'automne range ses affaires par terre."],petales:["Ça sent les fleurs. J'ai éternué deux fois.","Il pleut des pétales. C'est chic."]};
 function speech(s){
   const all=Object.values(S.goals).filter(g=>!g.del).length,d=goals('d'),done=d.filter(([i,g])=>count(i,g)>=g.t).length,h=new Date().getHours();
+  if(world&&isBday()&&Math.random()<.5)return `Joyeux anniversaire${S.user?', '+S.user:''} !`;
+  if(world&&waiting())return pick(['Il y a un paquet pour toi, juste là.','Ouvre le paquet ! Je tiens plus.']);
   if(!all)return s?'On se fixe un premier objectif ?':"Il y a quelqu'un là-dedans. Choisis un objectif pour l'aider à sortir.";
   if(!s)return total()/STAGES[1].at>.6?'La coquille craque. Encore un peu.':total()?"L'œuf a bougé.":'Coche ton premier objectif, on va voir ce qui se passe.';
   const last=[1,2,3].some(n=>active(shift(new Date(),-n)));
@@ -550,6 +593,7 @@ function greet(){
   const hi=away?`Te revoilà${S.user?', '+S.user:''} ! On reprend doucement ?`:fresh('salut'+HELLO.findLastIndex(x=>h>=x[0]),HELLO.findLast(x=>h>=x[0])[1]).replace(' NOM',S.user?', '+S.user:'').replace('Chut,','Chut');
   if(S.bed&&Date.now()-S.bedU>3600000&&h>=6&&h<22)setBed(false);
   if(S.bed)return tell([S.user?`Mmh… ${S.user} ? Je dors déjà.`:'Mmh… Je dors déjà.']);
+  if(isBday()){tell([`Joyeux anniversaire${S.user?', '+S.user:''} !`,"J'ai accroché la guirlande avec les oreilles.",...(waiting()?["Il y a un paquet pour toi."]:[])]);world?.act('spin');sound.play('gift');return}
   const sky=SKYTALK[outside().weather];
   tell([hi,...(world&&sky&&Math.random()<.6?[pick(sky)]:joke())]);world?.act('wave');sound.play('hello');
 }
@@ -577,7 +621,7 @@ function renderShop(msg){
   $('shop-msg').textContent=msg||{wear:stageNow()?'Touche un article pour le lui mettre.':"Tu peux déjà acheter, elle l'aura à sa naissance.",decor:'Ce que tu achètes se pose dans le jardin.',food:stageNow()?`Encore ${plural(Math.max(0,MEALS-(note('fed')?.n||0)),'repas','repas')} possibles aujourd'hui.`:'Un œuf, ça ne mange pas. Patience.'}[shelf];
   $('items').innerHTML=Object.entries(ITEMS[shelf]).map(([i,[n,c,slot]])=>{
     const have=shelf!=='food'&&owns(i),on=have&&(slot?S.outfit[slot]===i:!S.outfit.off.includes(i));
-    return `<li><button data-act="item" data-id="${i}"${have?` aria-pressed="${on}"`:''}><img alt="" src="${pics[i]}">${n}<small>${have?(on?slot?'Porté':'Posé':slot?'À toi':'Rangé'):c?COIN+c:'Gratuit'}</small></button></li>`}).join('');
+    return `<li><button data-act="item" data-id="${i}"${have?` aria-pressed="${on}"`:''}><img alt="" src="${pics[i]}">${n}<small>${ITEMS[shelf][i][3]&&!have?'7 jours de suite':have?(on?slot?'Porté':'Posé':slot?'À toi':'Rangé'):c?COIN+c:'Gratuit'}</small></button></li>`}).join('');
 }
 function feedPet(i,cost){
   if(!stageNow())return renderShop('Un œuf, ça ne mange pas. Patience.');
@@ -636,8 +680,8 @@ function renderPath(){
   <h2>Cinq dernières semaines</h2>
   <div id="cal">${['lun','mar','mer','jeu','ven','sam','dim'].map(d=>`<span>${d}</span>`).join('')}${Array.from({length:35},(_,i)=>{const d=shift(start,i),a=active(d),t=iso(d)===iso(n);return `<i class="${d>n?'out':a>3?'b':a?'a':''}${t?' today':''}" title="${d.toLocaleDateString('fr-FR')} : ${plural(a,'avancée','avancées')}">${d.getDate()}</i>`}).join('')}</div>
   <p class="note">Plus la case est vive, plus tu as avancé ce jour-là.</p>
-  <h2>Comment ça pousse</h2><p>Un objectif du jour rapporte ${POINTS.d} points, de la semaine ${POINTS.w} et une fleur, du mois ${POINTS.m} et un arbre. Tout réussir dans la journée ajoute ${BONUS} points. Un jour raté n'enlève rien.</p><p class="note">Chaque point gagné donne aussi une pièce pour la boutique. Dépenser ne fait pas baisser tes points.</p>
-  <h2>Réglages</h2><div class="set"><button data-act="rename" data-who="user"><span>Ton prénom</span><b>${esc(S.user||'À compléter')}</b></button>${s?`<button data-act="rename" data-who="name"><span>Le nom de ta créature</span><b>${esc(S.name||'À choisir')}</b></button>`:`<p>Tu choisiras le nom de ta créature quand elle sera née.</p>`}<button data-act="sound"><span>Sons</span><b>${sound.on?'Activés':'Coupés'}</b></button></div><p class="note" id="status">${esc(status)}</p>`;
+  <h2>Comment ça pousse</h2><p>Un objectif du jour rapporte ${POINTS.d} points, de la semaine ${POINTS.w} et une fleur, du mois ${POINTS.m} et un arbre. Tout réussir dans la journée ajoute ${BONUS} points. Un jour raté n'enlève rien.</p><p class="note">Chaque point gagné donne aussi une pièce pour la boutique. Dépenser ne fait pas baisser tes points. Un paquet arrive après 3 jours de suite, puis tous les 7 jours, et parfois sans prévenir.</p>
+  ${world?`<h2>Tes visiteurs</h2><ul id="album">${Object.entries(GUESTS).map(([k,[n]])=>{const c=Object.values(S.log).filter(e=>e.g===k).length;return `<li class="${c?'':'later'}"><img alt="" src="${(pics??=world.itemThumbs())[k]}">${c?n:'?'}</li>`}).join('')}</ul><p class="note">Touche un animal qui passe dans le jardin pour le saluer. Il laisse toujours quelques pièces.</p>`:''}<h2>Réglages</h2><div class="set"><button data-act="rename" data-who="user"><span>Ton prénom</span><b>${esc(S.user||'À compléter')}</b></button>${s?`<button data-act="rename" data-who="name"><span>Le nom de ta créature</span><b>${esc(S.name||'À choisir')}</b></button>`:`<p>Tu choisiras le nom de ta créature quand elle sera née.</p>`}<button data-act="bday"><span>Ton anniversaire</span><b>${S.bday?new Date(2000,S.bday.slice(0,2)-1,+S.bday.slice(3)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'À compléter'}</b></button><button data-act="sound"><span>Sons</span><b>${sound.on?'Activés':'Coupés'}</b></button></div><p class="note" id="status">${esc(status)}</p>`;
   document.querySelectorAll('#stages li').forEach((li,i)=>{const d=document.createElement('div');d.className='art';if(world){thumbs??=world.thumbs(STAGES.length);d.innerHTML=`<img alt="" src="${thumbs[i]}">`}else{d.innerHTML=creature(i);closeUp(d,i)}li.prepend(d)});
   $('stages').scrollLeft=Math.max(0,s-1)*142;
 }
@@ -731,7 +775,7 @@ const ACT={
     const g=S.goals[b.dataset.id],n=count(b.dataset.id,g);
     if(n>=g.t)return;
     const box=b.getBoundingClientRect(),before=total();
-    setCount(b.dataset.id,n+1);if(S.bed)setBed(false);joy=1;render();feed(box,total()-before);celebrate();
+  setCount(b.dataset.id,n+1);dropGifts();if(S.bed)setBed(false);joy=1;render();feed(box,total()-before);celebrate();
   },
   less(b){const g=S.goals[b.dataset.id];setCount(b.dataset.id,count(b.dataset.id,g)-1);joy=0;render()},
   new(){openEdit(null,tab)},
@@ -746,6 +790,29 @@ const ACT={
   },
   undo(){$('toast').hidden=true;undo?.();undo=null},
   later(){setUser('')},
+  gift(){
+    const k=waiting();if(!k||busyShow||world.playing)return;
+    const kind=k.slice(5).split('|')[0],rare=/^serie(?!3$)/.test(kind)&&RARE.find(i=>!owns(i)),sum=kind==='fete'?200:kind==='serie3'?30:kind==='trouve'?10+Math.floor(chance('pieces'+k)*21):100;
+    S.log[k]={n:1,t:1,p:0,u:Date.now(),...(rare?{c:0,i:rare}:{c:-sum})};
+    let text=`${sum} pièces !${kind==='fete'?' Bon anniversaire.':''}`;
+    if(rare){const w=ITEMS.wear[rare];text=(w||ITEMS.decor[rare])[0]+' ! Ça ne se vend nulle part.';if(w){S.outfit={...S.outfit,[w[2]]:rare};S.outfitU=Date.now()}}
+    save();clearTimeout(sayTimer);talking=false;joy=1;sound.play('gift');
+    world.openGift(()=>{render();joy=1;say(text,4500);if(stageNow())world.act(rare?'spin':'jump')});
+  },
+  guest(){
+    const g=visitor();if(!g||leaving)return;
+    const sum=3+Math.floor(chance('don'+iso(new Date())+hourNow())*6),first=!Object.values(S.log).some(e=>e.g===g);
+    S.log['guest-'+Math.floor(hourNow()/3)+'|'+period('d')]={n:1,t:1,p:0,c:-sum,g,u:Date.now()};save();
+    leaving=true;setTimeout(()=>{leaving=false;drawPet()},6000); // il reste un peu avant de repartir
+    sound.play('coin');clearTimeout(sayTimer);render();
+    tell([(first?'Nouveau visiteur : ':'')+GUESTS[g][0].toLowerCase()+` ! +${sum} pièces.`,stageNow()?GUESTS[g][1]:"L'œuf a remué. Il voulait voir."]);
+  },
+  bday(){
+    $('b-day').innerHTML=Array.from({length:31},(_,i)=>`<option value="${pad(i+1)}">${i+1}</option>`).join('');
+    $('b-month').innerHTML=Array.from({length:12},(_,i)=>`<option value="${pad(i+1)}">${new Date(2000,i,1).toLocaleDateString('fr-FR',{month:'long'})}</option>`).join('');
+    if(S.bday)[$('b-month').value,$('b-day').value]=S.bday.split('-');$('b-del').hidden=!S.bday;$('bday').showModal();
+  },
+  nobday(){S.bday='';S.bdayU=Date.now();save();$('bday').close();render()},
   sound(){sound.toggle();sound.play('hello');render()},
   shop(b){shelf=b.dataset.id;if(world.playing)return;$('shop').showModal();renderShop()},
   play(){playBall()},
@@ -757,6 +824,7 @@ const ACT={
   },
   item(b){
     const i=b.dataset.id,[n,cost,slot]=ITEMS[shelf][i],have=shelf!=='food'&&owns(i);
+    if(!have&&ITEMS[shelf][i][3]){sound.play('no');return renderShop('Pas à vendre. Tu le trouveras dans un paquet, après 7 jours de suite.')}
     if(!have&&coins()<cost){sound.play('no');return renderShop(`Il te manque ${plural(cost-coins(),'pièce','pièces')} pour ça.`)}
     if(shelf==='food')return feedPet(i,cost);
     const o={...S.outfit,off:[...S.outfit.off]};let on=true;
@@ -796,8 +864,12 @@ $('edit-form').onsubmit=e=>{
   save();render();
 };
 $('rename-form').onsubmit=e=>{e.preventDefault();const n=$('r-name').value.trim();if(!n)return;S[renaming]=n;S[renaming+'U']=Date.now();save();$('rename').close();render()};
+$('bday-form').onsubmit=e=>{
+  e.preventDefault();const m=+$('b-month').value,d=Math.min(+$('b-day').value,new Date(2000,m,0).getDate());
+  S.bday=pad(m)+'-'+pad(d);S.bdayU=Date.now();save();$('bday').close();dropGifts();render();
+};
 addEventListener('hashchange',render);
-const refresh=()=>{if(!document.hidden)paintSky();if(!document.hidden&&drawn!==iso(new Date())+new Date().getHours())render()};
+const refresh=()=>{if(!document.hidden)paintSky();if(!document.hidden&&drawn!==iso(new Date())+new Date().getHours()){dropGifts();render()}};
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)lastSeen=Date.now();
   refresh();push();
@@ -808,6 +880,7 @@ matchMedia('(min-width:900px)').addEventListener('change',render);
 
 function start(d){
   if(FREQ[d?.tab])tab=d.tab;
+  dropGifts();
   render();
   if(d?.edit)openEdit(d.edit.id,d.edit.f,d.edit);
   welcome();if(d?.user)$('u-name').value=d.user;

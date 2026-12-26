@@ -29,6 +29,7 @@ function createSound(){
     hello(){tone(520,0,.13,{to:760,type:'triangle',vol:.14});tone(700,.16,.2,{to:880,type:'triangle',vol:.14})},
     snore(){hiss(0,.7,260,.07);tone(620,.85,.4,{to:480,vol:.025})},
     coin(){tone(988,0,.08,{type:'square',vol:.045});tone(1319,.08,.3,{type:'square',vol:.045})},
+    gift(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.35,{type:'triangle',vol:.15}))},
     no(){tone(300,0,.12,{vol:.12});tone(240,.13,.18,{vol:.12})},
     eat(){[.55,1.05,1.55].forEach(t=>{hiss(t,.09,1700,.3);hiss(t+.13,.07,1200,.2)});tone(420,2,.16,{to:640,type:'triangle',vol:.12})},
     bop(){tone(330,0,.11,{to:190,type:'triangle',vol:.24})},

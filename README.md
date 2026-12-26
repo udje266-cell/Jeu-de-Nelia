@@ -34,3 +34,4 @@ Le ciel suit l'horloge de l'appareil, avec un lever et un coucher du soleil calc
 - La créature mange (4 fois par jour), joue à la balle et dort. Ses humeurs sont des envies, sans aucune punition.
 - Les sons sont fabriqués par le navigateur dans `assets/sound.js`, sans fichier audio.
 - La saison suit le calendrier. La météo est inventée et change toutes les six heures : ce n'est pas la météo réelle.
+- Paquets : au 3e jour de suite, puis tous les 7 jours (objets rares `RARE`, puis pièces), le jour de l'anniversaire, et parfois au hasard. Visiteurs du jardin : `GUESTS`.
