@@ -343,7 +343,7 @@ function speech(s){
 const PET=['Hihi, ça chatouille.','Encore !','Là, juste derrière l\'oreille.','J\'ai cru voir un papillon.'];
 const CHEER=['Miam !','Et un de plus.','Je le sens pousser.','Oh, bien !','Ça, c\'est fait.'];
 // resserre le cadre sur les petites tailles
-function closeUp(el,s){const t=[70,95,60,20,0,0][s];el.firstChild.setAttribute('viewBox',`0 ${t} 240 ${280-t}`)}
+function closeUp(el,s){const t=[120,145,110,70,38,0][s],w=Math.min(240,280-t);el.firstChild.setAttribute('viewBox',`${120-w/2} ${t} ${w} ${280-t}`)}
 let sayTimer=0,joy=0;
 function say(t,ms=0){clearTimeout(sayTimer);$('bubble').textContent=t;if(ms)sayTimer=setTimeout(()=>{joy=0;say(speech(stageOf(total())));drawPet()},ms)}
 function drawPet(){
