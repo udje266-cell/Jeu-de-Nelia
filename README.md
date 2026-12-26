@@ -1,8 +1,8 @@
 # Jeu de Nelia
 
-Une petite appli d'objectifs du jour, de la semaine et du mois. Chaque réussite fait grandir une mascotte, de l'œuf à l'âme du jardin.
+Une petite appli d'objectifs du jour, de la semaine et du mois. Chaque réussite fait grandir une créature en 3D, de l'œuf à l'âme du jardin. On donne son prénom en entrant, et on choisit le nom de la créature à sa naissance.
 
-Pas d'installation ni de compilation : il suffit d'ouvrir `index.html` dans un navigateur.
+Pas d'installation ni de compilation : il suffit d'ouvrir `index.html` dans un navigateur, avec le dossier `assets` à côté.
 
 ## Règles
 
@@ -19,3 +19,7 @@ Les points, les étapes et les idées proposées se règlent en haut du script (
 ## Sauvegarde
 
 Ouvert directement, le jeu enregistre dans le navigateur (`localStorage`). Publié comme artifact Claude, il enregistre aussi sur le compte de la personne et se synchronise entre ses appareils.
+
+## 3D
+
+La créature, l'œuf et le jardin sont modélisés et animés dans `assets/world.js`, sans modèle externe. Le rendu utilise [three.js](https://threejs.org) r159 (MIT). Sans WebGL, le jeu affiche la version dessinée.

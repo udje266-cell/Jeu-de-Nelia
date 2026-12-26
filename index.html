@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Jeu de Nelia</title>
-<meta name="claude:search" content="Un jeu de développement personnel en français : on y note ses objectifs du jour, de la semaine et du mois, et chaque réussite fait grandir une petite créature animée, de l'œuf à l'âme du jardin. Scène colorée en aplats avec fleurs et arbres gagnés, liste à cocher et calendrier de progression. Suivi d'habitudes, habit tracker, compagnon virtuel façon Tamagotchi.">
+<meta name="claude:search" content="Un jeu de développement personnel en français : on y note ses objectifs du jour, de la semaine et du mois, et chaque réussite fait grandir une petite créature en 3D animée, de l'œuf à l'âme du jardin. On lui choisit un nom à sa naissance. Jardin en 3D avec fleurs et arbres gagnés, liste à cocher et calendrier de progression. Suivi d'habitudes, habit tracker, compagnon virtuel façon Tamagotchi.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
 <style>
@@ -32,7 +32,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 #info p{font-weight:500;font-size:15px}
 #info div:last-child{text-align:end}
 #info b{display:block;font-size:28px;line-height:1.1;letter-spacing:-.02em}
-#pet{position:absolute;left:50%;bottom:26px;width:var(--size,150px);aspect-ratio:1;translate:-50% 0;transform-origin:50% 100%}
+#scene canvas,.art canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+#scene.w3::before,#scene.w3 #garden{display:none}
+.w3 #pet{touch-action:pan-y;cursor:grab}
+#pet{position:absolute;left:50%;bottom:var(--foot,26px);width:var(--size,150px);aspect-ratio:1;translate:-50% 0;transform-origin:50% 100%}
 #pet svg,.art svg{display:block;width:100%!important;height:100%!important;overflow:visible}
 .breath{transform-origin:120px 262px;animation:breath 3.6s ease-in-out infinite}
 .eyes{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
@@ -42,7 +45,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
 #garden i{position:absolute;translate:-50% 0}
 #garden svg{display:block;width:100%;height:100%}
-#bubble{position:absolute;left:50%;bottom:calc(34px + var(--size,150px));translate:-50% 0;width:max-content;max-width:calc(100% - 32px);padding:7px 14px;border-radius:14px;background:#fff;color:#17181c;font-weight:500;font-size:15px;text-align:center;line-height:1.35;z-index:1}
+#bubble{position:absolute;left:50%;bottom:calc(var(--foot,26px) + 8px + var(--size,150px));translate:-50% 0;width:max-content;max-width:calc(100% - 32px);padding:7px 14px;border-radius:14px;background:#fff;color:#17181c;font-weight:500;font-size:15px;text-align:center;line-height:1.35;z-index:1}
 #bar{position:absolute;inset:auto 0 0;height:8px;background:color-mix(in srgb,var(--on) 18%,transparent)}
 #bar i{display:block;height:100%;background:var(--on);transition:width .6s}
 
@@ -81,13 +84,14 @@ main{padding:0 20px 120px;max-width:720px;margin:auto}
 #stages li{flex:0 0 132px;scroll-snap-align:start;font-size:14px;color:var(--soft)}
 #stages .art{height:132px;padding:22px;border-radius:16px;background:var(--c);margin-bottom:8px}
 #stages b{display:block;color:var(--ink);font-weight:600;font-size:15px}
-#stages .later .art{background:var(--fill)}#stages .later svg{filter:brightness(0);opacity:.16}
-:root[data-theme=dark] #stages .later svg{filter:brightness(0) invert(1)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #stages .later svg{filter:brightness(0) invert(1)}}
+#stages .later .art{background:var(--fill)}#stages .art img{display:block;width:100%;height:100%;object-fit:contain;transform:scale(1.25)}#stages .later svg,#stages .later img{filter:brightness(0);opacity:.16}
+:root[data-theme=dark] #stages .later :is(svg,img){filter:brightness(0) invert(1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #stages .later :is(svg,img){filter:brightness(0) invert(1)}}
 #stages .now .art{box-shadow:inset 0 0 0 3px var(--ink)}
 #stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:26px}
 #stats b{display:block;font-size:44px;line-height:1;letter-spacing:-.03em}
 #stats span{color:var(--soft);font-size:15px;line-height:1.3;display:block;margin-top:4px}
+.set>*{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:56px;border-bottom:1px solid var(--line);text-align:start}.set b{font-weight:600;overflow-wrap:anywhere}.set p{color:var(--soft)}
 #cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;max-width:460px}
 #cal span{color:var(--soft);font-size:13px}
 #cal i{font-style:normal;font-weight:500;font-size:15px;border-radius:10px;padding:9px 0;background:var(--fill)}
@@ -117,11 +121,16 @@ fieldset{border:0;padding:0;margin:0 0 20px}
 .count input::-webkit-inner-spin-button{display:none}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .main{background:var(--ink);color:var(--bg);font-weight:600;border-radius:14px;padding:10px 24px;min-height:54px;flex:1}
-#grow{width:100%;height:100%;max-width:none;max-height:none;text-align:center}
-#grow[open]{display:grid;place-content:center;justify-items:center;gap:12px}
-#grow .art{width:min(70vw,300px);height:min(70vw,300px);margin-bottom:12px}
-#grow h2{font-size:38px;margin:0}#grow p{max-width:32ch;margin-bottom:16px;font-size:17px}
-#grow .main{background:#17181c;color:#fff;min-width:220px;flex:none}
+#grow,#hello{width:100%;height:100%;max-width:none;max-height:none;text-align:center}
+#grow,#hello{padding:0 16px 28px}
+#grow[open],#hello[open]{display:grid;place-content:start center;justify-items:center;gap:12px}
+#grow .art,#hello .art{position:relative;width:100vw;height:max(230px,100dvh - 380px)}
+#hello{background:#9ed7fb;color:#0b2c42}
+#grow h2,#hello h2{font-size:clamp(30px,8.500vw,40px);margin:0;outline:0;text-wrap:balance}#grow p,#hello p{max-width:32ch;font-size:17px}
+#grow form,#hello form{display:grid;gap:10px;width:min(100%,340px);justify-items:center;margin-top:8px}
+#grow input,#hello input{margin:0;border:0;background:#fff;color:#17181c;text-align:center;font-weight:600;font-size:20px}
+#grow .main,#hello .main{background:#17181c;color:#fff;width:100%;flex:none}
+#grow .wait{opacity:0;pointer-events:none}#grow .ask{transition:opacity .5s;display:grid;justify-items:center;gap:8px;width:100%}
 #toast{position:fixed;z-index:5;left:50%;bottom:84px;translate:-50% 0;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 32px);padding:2px 10px 2px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:500}
 .plus{position:fixed;z-index:4;font-weight:700;font-size:20px;color:var(--ok);pointer-events:none}
 
@@ -131,7 +140,7 @@ body.path #scene{display:none}
   body,body.path{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   #scene,body.path #scene{display:block;height:100vh}
   #scene::before{bottom:-100px;height:42vh}
-  #pet{bottom:16vh}#bubble{bottom:calc(16vh + 14px + var(--size,150px));font-size:18px;padding:10px 18px}
+  #scene{--foot:16vh}#bubble{font-size:18px;padding:10px 18px}
   #info{inset:32px 36px auto}#info h1,#info b{font-size:40px}#info p{font-size:17px}
   main{width:100%;margin:0;padding:0 40px 120px}#tabs{top:0;margin:0 -40px;padding:12px 40px 0}
   #stages{margin:0 -40px;padding:0 40px 6px;scroll-padding:40px}
@@ -175,14 +184,23 @@ body.path #scene{display:none}
   <div class="acts"><button class="main">Enregistrer</button><button type="button" class="plain" data-act="close">Annuler</button><button type="button" class="plain" id="g-del" data-act="delete">Supprimer</button></div>
 </form></dialog>
 <dialog id="rename" class="sheet" aria-labelledby="rename-title"><form id="rename-form">
-  <h2 id="rename-title">Son prénom</h2>
-  <label for="p-name">Comment s'appelle ta mascotte ?</label>
-  <input type="text" id="p-name" maxlength="20" autocomplete="off" required>
+  <h2 id="rename-title"></h2>
+  <label for="r-name" id="rename-label"></label>
+  <input type="text" id="r-name" maxlength="20" autocomplete="off" required>
   <div class="acts"><button class="main">Enregistrer</button><button type="button" class="plain" data-act="close">Annuler</button></div>
 </form></dialog>
-<dialog id="grow" aria-labelledby="grow-title"><div id="grow-art" class="art"></div><h2 id="grow-title"></h2><p id="grow-text"></p><button class="main" data-act="close">Continuer</button></dialog>
+<dialog id="hello" aria-labelledby="hello-title"><div id="hello-art" class="art"></div>
+  <h2 id="hello-title" tabindex="-1" autofocus>Bienvenue. Comment tu t'appelles ?</h2>
+  <form id="hello-form"><input type="text" id="u-name" maxlength="20" autocomplete="given-name" aria-labelledby="hello-title" required>
+  <button class="main">C'est parti</button><button type="button" class="plain" data-act="later">Plus tard</button></form></dialog>
+<dialog id="grow" aria-labelledby="grow-title"><div id="grow-art" class="art"></div>
+  <div class="ask" id="grow-ask"><h2 id="grow-title" tabindex="-1" autofocus></h2><p id="grow-text"></p>
+  <form id="grow-form"><input type="text" id="p-name" maxlength="20" autocomplete="off" aria-label="Le nom de ta créature">
+  <button class="main" id="grow-ok"></button><button type="button" class="plain" id="grow-later" data-act="close">Choisir plus tard</button></form></div></dialog>
 <div id="toast" role="status" hidden><span id="toast-text"></span><button class="plain" data-act="undo">Annuler</button></div>
 
+<script src="assets/three.min.js"></script>
+<script src="assets/world.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -218,11 +236,12 @@ const period=(f,d=new Date())=>f==='d'?'d'+iso(d):f==='w'?'w'+iso(monday(d)):'m'
    S.goals[id] = {title,f,t,c,u,del}   S.log["id|période"] = {n,t,p,u}
    Chaque élément porte sa date de modification (u) : deux appareils fusionnent sans s'écraser. */
 const KEY='nelia-v1';
-let S={name:'Nelia',nameU:0,seen:0,goals:{},log:{}};
+let S={name:'',nameU:0,user:'',userU:0,seen:0,goals:{},log:{}};
 const newest=(into,from)=>{for(const k in from||{})if(!into[k]||from[k].u>into[k].u)into[k]={...from[k]}};
 function merge(o){
   if(!o)return;
   if((o.nameU||0)>S.nameU){S.name=o.name;S.nameU=o.nameU}
+  if((o.userU||0)>S.userU){S.user=o.user;S.userU=o.userU}
   S.seen=Math.max(S.seen,o.seen||0);
   newest(S.goals,o.goals);newest(S.log,o.log);
 }
@@ -237,7 +256,7 @@ let cloud=null,ready=false,status='Enregistré sur cet appareil uniquement.';
 const remote={},busy={};
 const canon=v=>v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>k+':'+canon(v[k])).join()+'}':JSON.stringify(v);
 function docs(){
-  const out={core:{name:S.name,nameU:S.nameU,seen:S.seen,goals:S.goals}};
+  const out={core:{name:S.name,nameU:S.nameU,user:S.user,userU:S.userU,seen:S.seen,goals:S.goals}};
   for(const k in S.log){const id='log-'+k.split('|')[1].slice(1,8);(out[id]??={log:{}}).log[k]=S.log[k]}
   return out;
 }
@@ -267,6 +286,8 @@ async function connect(){
       for(const d of snap.docs){const v=d.data();if(!busy[d.id])remote[d.id]=canon(v);merge(v)}
       try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
       if(!snap.metadata?.fromCache){ready=true;push()}
+      if(S.userU&&$('hello').open)$('hello').close();
+      if(S.name&&$('grow').open&&!$('p-name').hidden&&!$('grow-ask').inert)$('grow').close();
       render();
     },()=>{ready=false;setStatus('Enregistré sur cet appareil. Compte injoignable pour le moment.')});
   }catch{}
@@ -278,6 +299,9 @@ const entry=(id,f)=>S.log[id+'|'+period(f)];
 const count=(id,g)=>entry(id,g.f)?.n||0;
 const total=()=>Object.values(S.log).reduce((s,e)=>s+(e.p||0),0);
 const stageOf=x=>STAGES.findLastIndex(s=>x>=s.at);
+// une créature née le reste, même si on décoche ensuite
+const stageNow=()=>Math.max(stageOf(total()),S.seen);
+const petName=()=>S.name||(stageNow()?'Sans nom':'Ton œuf');
 const active=d=>S.log['act|d'+iso(d)]?.n||0;
 function streak(){let d=new Date(),n=0;if(!active(d))d=shift(d,-1);while(active(d)){n++;d=shift(d,-1)}return n}
 const won=f=>Object.entries(S.log).filter(([k,e])=>!/^(act|bonus)\|/.test(k)&&k.split('|')[1][0]===f&&e.n>=e.t).length;
@@ -335,21 +359,42 @@ function creature(s,mood='open',crack=0){
 }
 // resserre le cadre sur les petites tailles
 function closeUp(el,s){const t=[120,145,110,70,38,0][s],w=Math.min(240,280-t);el.firstChild.setAttribute('viewBox',`${120-w/2} ${t} ${w} ${280-t}`)}
+// 3D si l'appareil le permet, sinon le dessin
+let world=null,busyShow=false;
+try{world=createWorld(calm);$('scene').classList.add('w3')}catch{}
+const GROUND=['#8fd16a','#8fd16a','#8fd16a','#a5d45c','#6cc98f','#2f7a68'];
 let shown='';
 function drawPet(){
-  const x=total(),s=stageOf(x),c=s?0:x/STAGES[1].at,d=goals('d'),h=new Date().getHours(),all=d.length&&d.every(([i,g])=>count(i,g)>=g.t);
-  const mood=joy||all?'happy':(h>=22||h<6)&&!active(new Date())?'sleep':'open',key=[s,mood,c>.7?2:c>.3?1:0].join();
+  const x=total(),s=stageNow(),c=s?0:x/STAGES[1].at,d=goals('d'),h=new Date().getHours(),all=d.length&&d.every(([i,g])=>count(i,g)>=g.t);
+  const mood=all?'happy':(h>=22||h<6)&&!active(new Date())?'sleep':'open';
   $('scene').dataset.s=s;
+  $('pet').setAttribute('aria-label',s?'Caresser '+(S.name||'la créature'):"Toucher l'œuf");
+  if(world){if(busyShow)return;world.stage(s);world.crack(c<.3?0:c);world.mood(mood);world.sky(GROUND[s],s===5);world.garden(Math.min(won('w'),18),Math.min(won('m'),8));return}
+  const face=joy?'happy':mood,key=[s,face,c>.7?2:c>.3?1:0].join();
   $('scene').style.setProperty('--size',Math.round([122,128,140,154,168,180][s]*(innerWidth>=900?1.75:1))+'px');
-  $('pet').setAttribute('aria-label','Caresser '+S.name);
-  if(key!==shown){shown=key;$('pet').innerHTML=creature(s,mood,c);closeUp($('pet'),s)}
+  if(key!==shown){shown=key;$('pet').innerHTML=creature(s,face,c);closeUp($('pet'),s)}
 }
-function hop(){if(!calm())$('pet').animate([{transform:'none'},{transform:'scale(1.08,.88)',offset:.2},{transform:'translateY(-24px) scale(.96,1.05)',offset:.5},{transform:'scale(1.05,.94)',offset:.8},{transform:'none'}],{duration:560,easing:'ease-out'})}
+if(world){
+  world.onframe=()=>{const b=world.canvas.parentElement===$('scene')&&world.box();if(!b)return;$('scene').style.setProperty('--foot',Math.round(b.h-b.foot)+'px');$('scene').style.setProperty('--size',Math.round(b.foot-b.top)+'px')};
+  world.attach($('scene'));
+  let px=null;
+  $('pet').addEventListener('pointerdown',e=>{px=e.clientX;moved=0});
+  addEventListener('pointermove',e=>{
+    if(px!==null){moved+=Math.abs(e.clientX-px);world.drag(e.clientX-px,true);px=e.clientX}
+    else if(e.pointerType==='mouse'){const b=$('scene').getBoundingClientRect();world.look((e.clientX-b.left-b.width/2)/400,(e.clientY-b.top-b.height*.6)/400)}
+  });
+  for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{px=null;world.drag(0,false)});
+}
+let moved=0;
+function hop(){
+  if(world)return world.act(pick(['jump','jump','spin']));
+  if(!calm())$('pet').animate([{transform:'none'},{transform:'scale(1.08,.88)',offset:.2},{transform:'translateY(-24px) scale(.96,1.05)',offset:.5},{transform:'scale(1.05,.94)',offset:.8},{transform:'none'}],{duration:560,easing:'ease-out'})}
 
 /* ---------- Jardin : une fleur par semaine réussie, un arbre par mois ---------- */
 const TREE=`<svg viewBox="-34 -84 68 86"><path d="M-5 0Q-3 -20 -4 -34H4Q3 -20 6 0Z" fill="#8a5a3c"/><circle cx="-13" cy="-44" r="17" fill="#3fae69"/><circle cx="13" cy="-45" r="17" fill="#2c8f56"/><circle cx="0" cy="-62" r="19" fill="#54c47c"/><circle cx="-12" cy="-42" r="3" fill="#ff8565"/><circle cx="8" cy="-58" r="3" fill="#ff8565"/><circle cx="15" cy="-40" r="3" fill="#ff8565"/></svg>`;
 const FLOWERS=['#ffd23f','#ffffff','#ff9db0'].map(c=>`<svg viewBox="-15 -30 30 30"><path d="M0 0V-16" stroke="#1f7a4c" stroke-width="2.5"/>${[0,72,144,216,288].map(r=>`<ellipse cy="-5" rx="3.6" ry="5" fill="${c}" transform="translate(0 -18) rotate(${r})"/>`).join('')}<circle cy="-18" r="3" fill="#ec6c4c"/></svg>`);
 function garden(){
+  if(world)return;
   const fl=Math.min(won('w'),18),tr=Math.min(won('m'),8),out=[];
   // positions en % de la largeur, hauteur du pied en px depuis le bas
   [[12,64,74],[88,62,78],[26,72,58],[75,72,60],[3,56,62],[97,55,64],[19,70,46],[82,70,48]].slice(0,tr).forEach(p=>out.push([...p,TREE]));
@@ -365,16 +410,16 @@ function speech(s){
   if(!all)return s?'On se fixe un premier objectif ?':"Il y a quelqu'un là-dedans. Choisis un objectif pour l'aider à sortir.";
   if(!s)return total()/STAGES[1].at>.6?'La coquille craque. Encore un peu.':total()?"L'œuf a bougé.":'Coche ton premier objectif, on va voir ce qui se passe.';
   const last=[1,2,3].some(n=>active(shift(new Date(),-n)));
-  if(!active(new Date())&&!last)return 'Te revoilà ! On reprend doucement ?';
-  if(d.length&&done===d.length)return pick(["Tout est fait. Je vais dormir comme une souche.",'Journée complète. Bien joué !','Plus rien à cocher. On souffle ?']);
+  if(!active(new Date())&&!last)return `Te revoilà${S.user?', '+S.user:''} ! On reprend doucement ?`;
+  if(d.length&&done===d.length)return pick(["Tout est fait. Je vais dormir comme une souche.",`Journée complète. Bien joué${S.user?', '+S.user:''} !`,'Plus rien à cocher. On souffle ?']);
   if(done)return d.length-done===1?'Plus qu\'un et la journée est complète.':`${done} sur ${d.length} pour aujourd'hui.`;
   if(h>=21)return 'Il est tard. Un petit objectif avant de dormir ?';
-  return pick(['On commence par lequel ?','Je t\'attendais.','Commence par le plus facile, si tu veux.']);
+  return pick([S.user?`Salut ${S.user}. On commence par lequel ?`:'On commence par lequel ?','Je t\'attendais.','Commence par le plus facile, si tu veux.']);
 }
 const PET=['Hihi, ça chatouille.','Encore !','Là, juste derrière l\'oreille.','J\'ai cru voir un papillon.'];
 const CHEER=['Miam !','Et un de plus.','Je le sens pousser.','Oh, bien !','Ça, c\'est fait.'];
 let sayTimer=0,joy=0;
-function say(t,ms=0){clearTimeout(sayTimer);$('bubble').textContent=t;if(ms)sayTimer=setTimeout(()=>{joy=0;say(speech(stageOf(total())));drawPet()},ms)}
+function say(t,ms=0){clearTimeout(sayTimer);$('bubble').textContent=t;if(ms)sayTimer=setTimeout(()=>{joy=0;say(speech(stageNow()));drawPet()},ms)}
 
 /* ---------- Affichage ---------- */
 const icon=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -400,23 +445,23 @@ function renderGoals(){
     :`<p class="empty">${F.empty} Quelques idées à toucher pour les ajouter :</p>${F.ideas.map(([t,n],i)=>`<button class="idea" data-act="idea" data-f="${tab}" data-i="${i}"><span>${esc(t)}${n>1?` <small>${n} fois ${F.per}</small>`:''}</span>${PLUS}</button>`).join('')}`;
 }
 function renderPath(){
-  const x=total(),s=stageOf(x),n=new Date(),start=shift(monday(n),-28),days=Object.entries(S.log).filter(([k,e])=>k.startsWith('act|')&&e.n).length,st=streak(),w=won('d')+won('w')+won('m');
+  const x=total(),s=stageNow(),n=new Date(),start=shift(monday(n),-28),days=Object.entries(S.log).filter(([k,e])=>k.startsWith('act|')&&e.n).length,st=streak(),w=won('d')+won('w')+won('m');
   $('view-path').innerHTML=`<div id="stats"><div><b>${st}</b><span>${st>1?'jours':'jour'} de suite</span></div><div><b>${days}</b><span>${days>1?'jours actifs':'jour actif'}</span></div><div><b>${w}</b><span>${w>1?'objectifs réussis':'objectif réussi'}</span></div></div>
-  <h2>Les étapes de ${esc(S.name)}</h2>
+  <h2>${S.name?'Les étapes de '+esc(S.name):'Les étapes'}</h2>
   <ul id="stages" tabindex="0" aria-label="Étapes">${STAGES.map((q,i)=>`<li class="${i===s?'now':i>s?'later':''}" style="--c:${SKY[i]}"><b>${i>s+1?'?':q.name}</b>${i>s?`dans ${(q.at-x).toLocaleString('fr-FR')} points`:i===s?'en ce moment':'déjà vu'}</li>`).join('')}</ul>
   <h2>Cinq dernières semaines</h2>
   <div id="cal">${['lun','mar','mer','jeu','ven','sam','dim'].map(d=>`<span>${d}</span>`).join('')}${Array.from({length:35},(_,i)=>{const d=shift(start,i),a=active(d),t=iso(d)===iso(n);return `<i class="${d>n?'out':a>3?'b':a?'a':''}${t?' today':''}" title="${d.toLocaleDateString('fr-FR')} : ${plural(a,'avancée','avancées')}">${d.getDate()}</i>`}).join('')}</div>
   <p class="note">Plus la case est vive, plus tu as avancé ce jour-là.</p>
   <h2>Comment ça pousse</h2><p>Un objectif du jour rapporte ${POINTS.d} points, de la semaine ${POINTS.w} et une fleur, du mois ${POINTS.m} et un arbre. Tout réussir dans la journée ajoute ${BONUS} points. Un jour raté n'enlève rien.</p>
-  <h2>Réglages</h2><button class="plain" style="padding:0" data-act="rename">Changer le prénom</button><p class="note" id="status">${esc(status)}</p>`;
-  document.querySelectorAll('#stages li').forEach((li,i)=>{const d=document.createElement('div');d.className='art';d.innerHTML=creature(i);closeUp(d,i);li.prepend(d)});
+  <h2>Réglages</h2><div class="set"><button data-act="rename" data-who="user"><span>Ton prénom</span><b>${esc(S.user||'À compléter')}</b></button>${s?`<button data-act="rename" data-who="name"><span>Le nom de ta créature</span><b>${esc(S.name||'À choisir')}</b></button>`:`<p>Tu choisiras le nom de ta créature quand elle sera née.</p>`}</div><p class="note" id="status">${esc(status)}</p>`;
+  document.querySelectorAll('#stages li').forEach((li,i)=>{const d=document.createElement('div');d.className='art';if(world){thumbs??=world.thumbs(STAGES.length);d.innerHTML=`<img alt="" src="${thumbs[i]}">`}else{d.innerHTML=creature(i);closeUp(d,i)}li.prepend(d)});
   $('stages').scrollLeft=Math.max(0,s-1)*142;
 }
-let drawn='';
+let thumbs=null,drawn='';
 function render(){
-  const x=total(),s=stageOf(x),nx=STAGES[s+1],h=new Date().getHours();
-  $('info').innerHTML=`<div><h1>${esc(S.name)}</h1><p>${STAGES[s].name}</p></div><div><b>${x.toLocaleString('fr-FR')}</b><p>${nx?`sur ${nx.at.toLocaleString('fr-FR')} points`:'points'}</p></div>`;
-  $('bar').firstElementChild.style.width=(nx?(x-STAGES[s].at)/(nx.at-STAGES[s].at)*100:100)+'%';
+  const x=total(),s=stageNow(),nx=STAGES[s+1],h=new Date().getHours();
+  $('info').innerHTML=`<div><h1>${esc(petName())}</h1><p>${s?STAGES[s].name:'Pas encore né'}</p></div><div><b>${x.toLocaleString('fr-FR')}</b><p>${nx?`sur ${nx.at.toLocaleString('fr-FR')} points`:'points'}</p></div>`;
+  $('bar').firstElementChild.style.width=(nx?Math.max(0,x-STAGES[s].at)/(nx.at-STAGES[s].at)*100:100)+'%';
   const path=location.hash==='#parcours';
   document.body.classList.toggle('path',path);
   $('view-goals').hidden=path;$('view-path').hidden=!path;
@@ -429,17 +474,55 @@ function render(){
   drawn=iso(new Date())+h;
 }
 function celebrate(){
-  const s=stageOf(total());
-  if(s<=S.seen)return;
+  const s=stageOf(total()),from=S.seen;
+  if(s<=from){if(stageNow()&&!S.name&&!S.nameU&&!$('grow').open)party(stageNow(),stageNow());return}
   S.seen=s;save();
-  $('grow').style.background=SKY[s];$('grow').style.color=s===5?'#fff':'#17181c';
-  $('grow-title').textContent=s===1?S.name+' vient de naître\u00a0!':S.name+' a grandi\u00a0!';
-  $('grow-text').textContent=STAGES[s].text;
-  $('grow-art').innerHTML=creature(s,'happy');closeUp($('grow-art'),s);
-  setTimeout(()=>{if($('grow').open)return;$('grow').showModal()},calm()?0:900);
+  busyShow=true;
+  setTimeout(()=>party(from,s),calm()?0:900);
 }
+// from === s : déjà née, il ne reste qu'à lui trouver un nom
+function party(from,s){
+  if($('grow').open||$('hello').open)return;
+  const born=!S.name,ask=$('grow-ask');
+  $('grow').style.background=SKY[s];$('grow').style.color=s===5?'#fff':'#17181c';
+  $('grow-title').textContent=from===s?"Il lui manque un nom":born?"L'œuf a éclos\u00a0!":S.name+' a grandi\u00a0!';
+  $('grow-text').textContent=born?"Comment veux-tu appeler ta créature ?":STAGES[s].text;
+  $('p-name').hidden=$('grow-later').hidden=!born;$('p-name').required=born;$('p-name').value='';
+  $('grow-ok').textContent=born?'Lui donner ce nom':'Continuer';
+  const ready=()=>{ask.classList.remove('wait');ask.inert=false};
+  $('grow').showModal();
+  if(world){
+    busyShow=true;world.attach($('grow-art'),true);
+    if(from===s){world.stage(s);world.act('wave');ready()}
+    else{ask.classList.add('wait');ask.inert=true;world.evolve(from,s,ready)}
+  }else{$('grow-art').innerHTML=creature(s,'happy');closeUp($('grow-art'),s)}
+}
+$('grow').addEventListener('close',()=>{
+  if(world){world.rest();world.attach($('scene'))}
+  busyShow=false;
+  if(!S.name&&!S.nameU){S.nameU=Date.now();save()} // nom remis à plus tard : on ne redemande pas à chaque ouverture
+  render();
+});
+$('grow').addEventListener('cancel',e=>{if($('grow-ask').inert)e.preventDefault()});
+$('grow-form').onsubmit=e=>{
+  e.preventDefault();
+  const n=$('p-name').value.trim();
+  joy=1;
+  if(!$('p-name').hidden){if(!n)return $('p-name').focus();S.name=n;S.nameU=Date.now();save()}
+  $('grow').close();
+  if(!n||$('p-name').hidden){joy=0}else say(`${n}. J'aime bien.`,3500);
+};
+function welcome(){
+  if(S.userU||$('hello').open)return;
+  $('hello').showModal();
+  if(world)world.attach($('hello-art'),true);else{$('hello-art').innerHTML=creature(stageNow());closeUp($('hello-art'),stageNow())}
+}
+const setUser=n=>{S.user=n;S.userU=Date.now();save();$('hello').close()};
+$('hello').addEventListener('close',()=>{if(world)world.attach($('scene'));render();celebrate()});
+$('hello').addEventListener('cancel',e=>{e.preventDefault();setUser('')});
+$('hello-form').onsubmit=e=>{e.preventDefault();const n=$('u-name').value.trim();n?setUser(n):$('u-name').focus()};
 function feed(box,gain){
-  joy=1;say(pick(CHEER),2600);hop();
+  joy=1;say(pick(CHEER),2600);if(!busyShow||!world)hop();else world.act('jump');
   if(calm()||!gain)return;
   const e=document.createElement('b');e.className='plus';e.textContent='+'+gain;
   e.style.left=box.left+2+'px';e.style.top=box.top+box.height/2-14+'px';document.body.append(e);
@@ -447,7 +530,7 @@ function feed(box,gain){
 }
 
 /* ---------- Actions ---------- */
-let editing=null,undo=null,toastTimer=0;
+let renaming='user',editing=null,undo=null,toastTimer=0;
 function toast(t,back){undo=back;$('toast-text').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,6000)}
 function timesLabel(){const f=document.querySelector('[name=freq]:checked').value;$('times-label').textContent='Combien de fois '+FREQ[f].per+' ?'}
 function openEdit(id,f,v){
@@ -478,10 +561,16 @@ const ACT={
     toast('Objectif supprimé',()=>{const q=S.goals[id];q.del=false;q.u=Date.now();save();render()});
   },
   undo(){$('toast').hidden=true;undo?.();undo=null},
-  rename(){$('p-name').value=S.name;$('rename').showModal()}
+  later(){setUser('')},
+  rename(b){
+    renaming=b.dataset.who;const me=renaming==='user';
+    $('rename-title').textContent=me?'Ton prénom':'Son nom';
+    $('rename-label').textContent=me?"Comment tu t'appelles ?":"Comment s'appelle ta créature ?";
+    $('r-name').value=S[renaming];$('rename').showModal();
+  }
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)ACT[b.dataset.act](b)});
-$('pet').onclick=()=>{joy=1;say(stageOf(total())?pick(PET):'Toc toc. Ça remue à l\'intérieur.',2600);drawPet();hop()};
+$('pet').onclick=()=>{if(moved>8){moved=0;return}joy=1;say(stageNow()?pick(PET):'Toc toc. Ça remue à l\'intérieur.',2600);drawPet();world?world.act('pet'):hop()};
 $('edit-form').onchange=timesLabel;
 $('edit-form').onsubmit=e=>{
   e.preventDefault();
@@ -494,7 +583,7 @@ $('edit-form').onsubmit=e=>{
   if(en){const n=Math.min(en.n,t);S.log[editing+'|'+period(f)]={n,t,p:points({f,t},n),u}}
   save();render();
 };
-$('rename-form').onsubmit=e=>{e.preventDefault();const n=$('p-name').value.trim();if(!n)return;S.name=n;S.nameU=Date.now();save();$('rename').close();render()};
+$('rename-form').onsubmit=e=>{e.preventDefault();const n=$('r-name').value.trim();if(!n)return;S[renaming]=n;S[renaming+'U']=Date.now();save();$('rename').close();render()};
 addEventListener('hashchange',render);
 const refresh=()=>{if(!document.hidden&&drawn!==iso(new Date())+new Date().getHours())render()};
 document.addEventListener('visibilitychange',()=>{refresh();push()});
@@ -505,12 +594,13 @@ function start(d){
   if(FREQ[d?.tab])tab=d.tab;
   render();
   if(d?.edit)openEdit(d.edit.id,d.edit.f,d.edit);
-  else if(d?.name!=null){ACT.rename();$('p-name').value=d.name}
+  welcome();if(d?.user)$('u-name').value=d.user;
+  if(!$('hello').open)celebrate();if(d?.pet)$('p-name').value=d.pet;
   connect();
 }
 window.claude?.hot?.snapshot(()=>({tab,
   edit:$('edit').open?{id:editing,title:$('g-name').value,f:document.querySelector('[name=freq]:checked').value,t:$('g-times').value}:null,
-  name:$('rename').open?$('p-name').value:null}));
+  user:$('hello').open?$('u-name').value:'',pet:$('grow').open?$('p-name').value:''}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
