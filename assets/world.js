@@ -104,6 +104,47 @@ function createWorld(calm){
   }
   const face=(c,m)=>{if(c.mood===m)return;c.mood=m;for(const k in c.faces)c.faces[k].forEach(o=>o.visible=k===m)};
 
+  /* ---------- Accessoires, décorations, nourriture ---------- */
+  const m1=(c,o)=>mat(c,o),cyl=(m,a,b,h,x,y,z,seg=28)=>mesh(new T.CylinderGeometry(a,b,h,seg),m,x,y,z),cone=(m,q,h,x,y,z)=>mesh(new T.ConeGeometry(q,h,32),m,x,y,z),box=(m,a,b,c,x,y,z)=>mesh(new T.BoxGeometry(a,b,c),m,x,y,z);
+  const ring=(m,q,t,x,y,z,len=PI*2)=>mesh(new T.TorusGeometry(q,t,12,36,len),m,x,y,z);
+  const hatAt=g=>{g.position.set(0,2.17,-.02);g.rotation.x=-.05;return g};
+  const WEAR={
+    paille(){const g=new T.Group(),a=m1('#efc466'),b=ring(m1('#e2574c'),.43,.055,0,.1,0);b.rotation.x=PI/2;const d=mesh(new T.SphereGeometry(.43,28,14,0,PI*2,0,PI/2),a,0,.08,0);d.scale.y=.85;g.add(cyl(a,.86,.9,.05,0,.05,0,40),d,b);return hatAt(g)},
+    fete(){const g=new T.Group();g.add(cone(m1('#4fb3f6'),.36,.85,0,.42,0),ball(m1('#ffd23f'),.12,.12,.12,0,.88,0));[[.2,.3,.21],[-.2,.42,.17],[.03,.62,.13],[-.05,.2,.3]].forEach(p=>g.add(ball(m1('#ff8fb6'),.06,.06,.05,...p)));g.rotation.z=-.1;return hatAt(g)},
+    bonnet(){const g=new T.Group(),a=m1('#3f78d8',{roughness:.95}),b=m1('#ffffff',{roughness:1}),d=mesh(new T.SphereGeometry(.53,32,16,0,PI*2,0,PI/2),a,0,.02,0);d.scale.y=1.15;const e=ring(b,.51,.1,0,.03,0);e.rotation.x=PI/2;g.add(d,e,ball(b,.17,.17,.17,0,.7,0));return hatAt(g)},
+    haut(){const g=new T.Group(),a=m1('#2b2433',{roughness:.4});const b=ring(m1('#e2574c'),.41,.05,0,.14,0);b.rotation.x=PI/2;g.add(cyl(a,.68,.68,.05,0,.05,0,36),cyl(a,.45,.4,.72,0,.4,0,36),b);g.rotation.z=.08;return hatAt(g)},
+    couronne(){const g=new T.Group(),a=m1('#ffc928',{metalness:.45,roughness:.28});const b=ring(a,.45,.07,0,.06,0);b.rotation.x=PI/2;g.add(b,cyl(a,.47,.45,.2,0,.14,0,36));for(let i=0;i<7;i++){const t=i/7*PI*2+PI/14;g.add(cone(a,.13,.34,Math.sin(t)*.42,.38,Math.cos(t)*.42),ball(m1(i%2?'#e8425a':'#3fa7f0',{roughness:.2}),.065,.065,.065,Math.sin(t)*.42,.58,Math.cos(t)*.42))}return hatAt(g)},
+    nuit(){const g=new T.Group(),a=m1('#7a86e8',{roughness:.95}),c=cone(a,.5,.95,0,.42,0);c.rotation.z=-.35;const e=ring(m1('#fff',{roughness:1}),.5,.1,0,.02,0);e.rotation.x=PI/2;g.add(c,e,ball(m1('#fff',{roughness:1}),.13,.13,.13,.2,.9,0));return hatAt(g)},
+    rondes(){return specs('#5a3a22',null,.03)},
+    soleil(){return specs('#1d1a24',new T.MeshStandardMaterial({color:'#1d1a24',roughness:.12}),.04)},
+    echarpe(){const g=new T.Group(),a=m1('#e2574c',{roughness:.95}),p=[];for(let i=0;i<40;i++){const t=i/40*PI*2,q=front(t,1.03);p.push(new T.Vector3(q.x*1.03,q.y+.03*Math.cos(t),q.z*1.04))}
+      g.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p,true),90,.115,12,true),a));const q=front(.42,.72),e=box(a,.24,.5,.09,q.x*1.04,q.y,q.z*1.1);e.rotation.set(-.1,.4,.1);const f=box(m1('#fff',{roughness:1}),.245,.08,.095,q.x*1.06,q.y-.2,q.z*1.12);f.rotation.copy(e.rotation);g.add(e,f);return g},
+    noeud(){const g=new T.Group(),q=front(0,1.02),a=m1('#7b4fd0');for(const k of[-1,1]){const o=cone(a,.17,.32,k*.17,0,0);o.rotation.z=k*PI/2;o.scale.z=.5;g.add(o)}g.add(ball(m1('#6237b8'),.085,.1,.08,0,0,.03));g.position.set(0,q.y,q.z+.05);return g}
+  };
+  function specs(c,glass,t){const g=new T.Group(),a=m1(c,{roughness:.3});for(const k of[-1,1]){const p=front(k*.4,1.47),h=new T.Group();h.position.copy(p);h.rotation.set(-.12,k*.36,0,'YXZ');h.translateZ(.09);h.add(ring(a,.25,t,0,0,0));if(glass){const l=ball(glass,.25,.25,.03,0,0,0);h.add(l)}g.add(h)}const m=front(0,1.5);g.add(box(a,.2,t*1.7,t*1.5,0,m.y,m.z+.09));return g}
+  const DECOR={ // [position x, z, fabrique]
+    champignons:[-1.8,1.5,()=>{const g=new T.Group();[[0,0,1],[.34,.12,.65],[-.28,.18,.5]].forEach(([x,z,k])=>{const h=pivot(g,x,0,z);h.scale.setScalar(k);h.add(cyl(m1('#fff1df'),.1,.14,.34,0,.17,0));const c=mesh(new T.SphereGeometry(.3,24,12,0,PI*2,0,PI/2),m1('#e5483f'),0,.3,0);c.scale.y=.85;h.add(c);[[0,.55,.04],[.16,.46,.13],[-.17,.45,.12],[.02,.42,.23]].forEach(p=>h.add(ball(m1('#fff'),.05,.035,.05,...p)))});return g}],
+    lanterne:[-1.45,-.75,()=>{const g=new T.Group(),a=m1('#3b3444');g.add(cyl(a,.05,.07,1.5,0,.75,0),cyl(a,.2,.2,.05,0,1.5,0),cone(a,.27,.22,0,1.95,0));const b=ball(new T.MeshStandardMaterial({color:'#ffe9a3',emissive:'#ffc04a',emissiveIntensity:.4}),.18,.2,.18,0,1.68,0);b.castShadow=false;g.userData.bulb=b.material;const l=new T.PointLight('#ffb84d',0,6,1.6);l.position.set(0,1.68,.35);g.userData.light=l;g.add(b,l);return g}],
+    banc:[2.45,-.25,()=>{const g=new T.Group(),a=m1('#c98a55'),b=m1('#4a4152');[-.14,.04,.22].forEach(z=>g.add(box(a,1.1,.06,.15,0,.38,z)));[.58,.78].forEach(y=>g.add(box(a,1.1,.14,.05,0,y,-.24)));for(const x of[-.45,.45])g.add(box(b,.07,.38,.4,x,.19,.04),box(b,.07,.55,.06,x,.62,-.28));g.rotation.y=-.35;return g}],
+    mare:[2.0,1.5,()=>{const g=new T.Group(),e=ring(m1('#b9b3ab'),.62,.085,0,.03,0);e.rotation.x=PI/2;const q=cyl(new T.MeshStandardMaterial({color:'#46b4e6',roughness:.12}),.6,.6,.05,0,.04,0,40);q.castShadow=false;g.add(q,e,cyl(m1('#4fc26d'),.16,.16,.02,-.2,.08,.12),cyl(m1('#4fc26d'),.12,.12,.02,.22,.08,-.16));const f=flower(g,-.2,.15,.12,.28,M.white);f.rotation.x=-1.1;
+      const c=pivot(g,.22,.1,.1);c.add(ball(m1('#ffb52e'),.13,.1,.15,0,.06,0),ball(m1('#ffc64a'),.09,.09,.09,0,.19,.07),ball(m1('#ff7a2e'),.04,.025,.06,0,.18,.17));g.userData.duck=c;return g}],
+    cabane:[-2.85,-.8,()=>{const g=new T.Group(),a=m1('#ffe3bd'),q=m1('#e06a4c');g.add(box(a,1.1,.85,.9,0,.42,0));const t=mesh(new T.CylinderGeometry(.02,.92,.62,4,1),q,0,1.15,0);t.rotation.y=PI/4;g.add(t,box(m1('#8a5a3c'),.28,.5,.04,.2,.25,.46),ball(m1('#ffd23f'),.025,.025,.02,.28,.27,.49),box(q,.16,.4,.16,.3,1.25,-.1));const v=new T.MeshStandardMaterial({color:'#bfe6ff',emissive:'#ffbe4a',emissiveIntensity:0});g.userData.bulb=v;g.add(box(v,.26,.26,.04,-.25,.5,.46),box(m1('#fff'),.03,.27,.05,-.25,.5,.465),box(m1('#fff'),.27,.03,.05,-.25,.5,.465));g.rotation.y=.35;return g}]
+  };
+  const FOOD={
+    baies(){const g=new T.Group();[[0,0,0],[.17,.02,.05],[-.15,.03,.04],[.02,.17,.03]].forEach(p=>g.add(ball(m1('#e23d5b',{roughness:.3}),.12,.12,.12,...p)));const l=mesh(leafGeo,M.leaf,0,.26,0);l.scale.setScalar(.35);g.add(l);return g},
+    cookie(){const g=new T.Group(),c=cyl(m1('#d89a54'),.26,.26,.09,0,0,0);c.rotation.x=PI/2;g.add(c);[[.1,.1],[-.1,.06],[.02,-.12],[-.14,-.1],[.15,-.05]].forEach(([x,y])=>g.add(ball(m1('#5b3322'),.04,.04,.03,x,y,.05)));return g},
+    glace(){const g=new T.Group(),c=cone(m1('#e0a45c'),.15,.42,0,-.18,0);c.rotation.x=PI;g.add(c,ball(m1('#ffb3cf'),.19,.18,.19,0,.1,0),ball(m1('#fff3dd'),.15,.14,.15,0,.3,0),ball(m1('#e23d5b',{roughness:.25}),.055,.055,.055,0,.45,0));return g},
+    gateau(){const g=new T.Group();g.add(cyl(m1('#ffd9a3'),.28,.28,.14,0,-.08,0),cyl(m1('#ff9dbb'),.285,.285,.05,0,.01,0),cyl(m1('#ffd9a3'),.28,.28,.12,0,.09,0),cyl(m1('#fff'),.29,.29,.05,0,.17,0),cyl(m1('#4fb3f6'),.02,.02,.16,0,.27,0,8),ball(new T.MeshBasicMaterial({color:'#ffb52e'}),.03,.05,.03,0,.38,0));return g}
+  };
+  let worn={},bed=false;
+  function dress(){
+    if(!now||!now.s)return;const c=now;
+    for(const o of c.wear||[])c.body.remove(o);
+    const ids=[bed?'nuit':worn.head,worn.eyes,worn.neck].filter(k=>WEAR[k]);
+    c.wear=ids.map(k=>{const o=WEAR[k]();c.body.add(o);return o});
+    c.top.visible=!bed&&!worn.head;
+  }
+
   /* ---------- Œuf en deux moitiés, pour pouvoir éclore ---------- */
   const eggAt=(a,t)=>{const y=Math.cos(t),r=Math.sin(t),k=1-.2*smooth(-.2,1,y);return new T.Vector3(Math.sin(a)*r*.92*k,y*1.2+1.16,Math.cos(a)*r*.92*k)};
   const zig=a=>{const n=(a/(PI*2)*11%1+1)%1;return 1.42+.13*(Math.abs(n*2-1)*2-1)};
@@ -151,23 +192,52 @@ function createWorld(calm){
   const LOW=new T.SphereGeometry(1,18,13),TINY=new T.SphereGeometry(1,9,7),CYL=new T.CylinderGeometry(.7,1,1,10);
   const place=(x,y,z,sx,sy=sx,sz=sx,rz=0)=>new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(0,0,rz)),new T.Vector3(sx,sy,sz));
   const TREES=[[-2.35,-1.6,1],[2.45,-1.7,1.05],[-1.75,-3.1,.95],[1.8,-3.2,.95],[-3.3,-2.7,1.1],[3.35,-2.6,1.1],[-2.7,-4,1],[2.7,-4.1,1]];
-  const BEDS=[[-1.55,.9],[1.6,.8],[-2.05,.2],[2.1,.1],[-1.15,1.6],[1.2,1.65],[-1.95,1.45],[2.0,1.4],[-2.6,.8],[2.65,.7],[-1.6,-.5],[1.75,-.6],[-.75,2.05],[.8,2.1],[-2.5,-.4],[2.6,-.5],[-1.5,2.2],[1.55,2.2]];
+  const BEDS=[[-1.55,.9],[1.6,.8],[-2.05,.2],[2.1,.1],[-1.15,1.6],[1.2,1.65],[-2.85,1.25],[2.85,1.25],[-2.6,.8],[2.65,.7],[-1.6,-.5],[1.75,-.6],[-.75,2.05],[.8,2.1],[-2.5,-.4],[2.6,-.5],[-1.5,2.2],[1.55,2.2]];
   let garden=null,gKey='';
+  const LEAVES={printemps:['#ff9fc0','#ff8bb2','#ffc1d6','#ffadc9'],ete:['#46b670','#3aa563','#5fce86','#52c27a'],automne:['#e8832e','#d9632a','#f4ab3a','#e0732b'],hiver:['#6fa58c','#5f957e','#86b8a1','#78ab95']};
+  let season='ete';
   function setGarden(fl,tr){
-    if(gKey===fl+'|'+tr)return;gKey=fl+'|'+tr;
+    const key=[fl,tr,season].join();if(gKey===key)return;gKey=key;
     if(garden){decor.remove(garden);garden.geometry.dispose();garden.material.dispose()}
     const it=[];
     TREES.slice(0,tr).forEach(([x,z,s],i)=>{const y=hillY(x,z);it.push([CYL,'#8a5a3c',place(x,y+.4*s,z,.13*s,.95*s,.13*s)]);
-      [[-.36,1.12,.05,.44,'#46b670'],[.36,1.08,0,.44,'#3aa563'],[0,1.55,0,.5,'#5fce86'],[0,1.1,.28,.4,'#52c27a']].forEach(([a,b,c,r,k])=>it.push([LOW,k,place(x+a*s,y+b*s,z+c*s,r*s)]));
-      [[-.42,1.25,.42],[.2,1.72,.44],[.45,1.05,.42],[-.05,1.12,.68]].forEach(([a,b,c])=>it.push([TINY,'#ff6f4e',place(x+a*s,y+b*s,z+c*s,.075*s)]))});
+      [[-.36,1.12,.05,.44,'#46b670'],[.36,1.08,0,.44,'#3aa563'],[0,1.55,0,.5,'#5fce86'],[0,1.1,.28,.4,'#52c27a']].forEach(([a,b,c,r],n)=>it.push([LOW,LEAVES[season][n],place(x+a*s,y+b*s,z+c*s,r*s)]));
+      if(season==='hiver')[[-.36,1.4,.05,.34],[.36,1.36,0,.34],[0,1.86,0,.4]].forEach(([a,b,c,q])=>it.push([LOW,'#ffffff',place(x+a*s,y+b*s,z+c*s,q*s,q*.45*s,q*s)]));
+      else [[-.42,1.25,.42],[.2,1.72,.44],[.45,1.05,.42],[-.05,1.12,.68]].forEach(([a,b,c])=>it.push([TINY,'#ff6f4e',place(x+a*s,y+b*s,z+c*s,.075*s)]))});
     BEDS.slice(0,fl).forEach(([x,z],i)=>{const y=hillY(x,z),k=['#ffd23f','#ffffff','#ff9dbb'][i%3];it.push([CYL,'#2f9a55',place(x,y+.17,z,.025,.4,.025)]);
       for(let j=0;j<5;j++){const a=j/5*PI*2+PI/2;it.push([TINY,k,place(x+Math.cos(a)*.1,y+.42+Math.sin(a)*.1,z,.075,.1,.04,a-PI/2)])}
       it.push([TINY,'#ec6c4c',place(x,y+.42,z+.03,.065,.065,.045)])});
     // touffes d'herbe
-    [[-.9,1.2],[1,1.15],[-2.2,1.1],[2.3,1.05],[-1.3,-.2],[1.35,0],[.2,2.3],[-3,0],[3,.1]].forEach(([x,z])=>[-.35,0,.35].forEach(r=>it.push([CYL,'#5fae4a',place(x+r*.13,hillY(x,z)+.07,z,.02,.2,.02,-r)])));
+    [[-.9,1.2],[1,1.15],[-2.2,1.1],[2.3,1.05],[-1.3,-.2],[1.35,0],[.2,2.3],[-3,0],[3,.1]].forEach(([x,z])=>[-.35,0,.35].forEach(r=>it.push([CYL,season==='hiver'?'#9fc0a8':season==='automne'?'#b39a45':'#5fae4a',place(x+r*.13,hillY(x,z)+.07,z,.02,.2,.02,-r)])));
     garden=batch(it);decor.add(garden);
   }
   const CLOUD=new T.MeshStandardMaterial({color:'#fff',roughness:1,emissive:'#fff',emissiveIntensity:.25});
+  // décorations achetées
+  const owned={};
+  function setDecor(ids){
+    for(const k in owned)if(!ids.includes(k)){decor.remove(owned[k]);delete owned[k]}
+    for(const k of ids)if(DECOR[k]&&!owned[k]){const[x,z,f]=DECOR[k],g=f();g.position.set(x,hillY(x,z),z);decor.add(g);owned[k]=g}
+    sky();
+  }
+  // pluie, neige, feuilles ou pétales
+  let weather='beau';
+  const AIR={x:5.5,y:7.5},drops=Array.from({length:150},()=>[rnd(-AIR.x,AIR.x),rnd(0,AIR.y),rnd(-4,3.2),rnd(.7,1.3),rnd(0,6)]);
+  const rainO=new T.InstancedMesh(new T.CylinderGeometry(.013,.013,.42,5),new T.MeshBasicMaterial({color:'#eaf5ff',transparent:true,opacity:.8}),150);
+  const flakeO=new T.InstancedMesh(TINY,new T.MeshBasicMaterial({color:'#fff'}),150),bitGeo=new T.CircleGeometry(.1,6),bitO=new T.InstancedMesh(bitGeo,new T.MeshStandardMaterial({color:'#fff',side:T.DoubleSide}),40);
+  for(const o of[rainO,flakeO,bitO]){o.frustumCulled=false;o.visible=false;decor.add(o)}
+  const tmp=new T.Object3D();
+  function fall(dt){
+    const kind=weather;
+    if(kind==='pluie'){drops.forEach((d,i)=>{d[1]-=dt*11*d[3];if(d[1]<-.6)d[1]=AIR.y;tmp.position.set(d[0],d[1],d[2]);tmp.rotation.set(0,0,-.07);tmp.scale.setScalar(1);tmp.updateMatrix();rainO.setMatrixAt(i,tmp.matrix)});rainO.instanceMatrix.needsUpdate=true}
+    if(kind==='neige'){drops.forEach((d,i)=>{d[1]-=dt*.85*d[3];if(d[1]<-.6)d[1]=AIR.y;tmp.position.set(d[0]+Math.sin(time*.8+d[4])*.35,d[1],d[2]);tmp.rotation.set(0,0,0);tmp.scale.setScalar(.045*d[3]);tmp.updateMatrix();flakeO.setMatrixAt(i,tmp.matrix)});flakeO.instanceMatrix.needsUpdate=true}
+    if(kind==='feuilles'||kind==='petales'){for(let i=0;i<40;i++){const d=drops[i];d[1]-=dt*.75*d[3];d[0]+=dt*.55;if(d[1]<-.6)d[1]=AIR.y;if(d[0]>AIR.x)d[0]=-AIR.x;tmp.position.set(d[0]+Math.sin(time*1.4+d[4])*.4,d[1],d[2]);tmp.rotation.set(time*1.7+d[4],time+d[4],d[4]);tmp.scale.set(kind==='feuilles'?1.1:.7,kind==='feuilles'?.75:.55,1);tmp.updateMatrix();bitO.setMatrixAt(i,tmp.matrix)}bitO.instanceMatrix.needsUpdate=true}
+  }
+  function setWeather(se,we){
+    if(season===se&&weather===we)return;season=se;weather=we;
+    rainO.visible=we==='pluie';flakeO.visible=we==='neige';bitO.visible=we==='feuilles'||we==='petales';
+    if(bitO.visible){for(let i=0;i<40;i++)bitO.setColorAt(i,col((we==='feuilles'?['#f0a030','#d9632a','#c94c31']:['#ffc1d6','#ffffff','#ff9fc0'])[i%3]));bitO.instanceColor.needsUpdate=true}
+    fall(0);
+  }
   const clouds=[[-3.6,2.3,-9,.6],[3.9,2.7,-11,.55],[7.5,2,-10,.5]].map(([x,y,z,s])=>{const g=pivot(decor,x,y,z);g.scale.setScalar(s);const m=CLOUD;
     [[0,0,0,.8],[-.8,-.15,0,.55],[.85,-.12,0,.6],[.3,.35,-.1,.6]].forEach(([a,b,c,r])=>{const o=ball(m,r,r*.85,r*.8,a,b,c);o.castShadow=o.receiveShadow=false;g.add(o)});return g});
 const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:130},()=>[rnd(-12,12),rnd(.5,12),-14]).flat(),3)),new T.PointsMaterial({color:'#fff',size:.1,transparent:true,depthWrite:false}));decor.add(stars);
@@ -188,10 +258,14 @@ const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Fl
     CLOUD.color.set('#8d9bd0').lerp(col('#fff'),day).lerp(col('#ffc9b4'),warm*.6);CLOUD.emissiveIntensity=mix(.03,.25,day);
     stars.material.opacity=1-smooth(0,.6,day);stars.visible=day<.6;flies.forEach(o=>o.visible=day<.35);
     sunBall.material.color.set('#ffd84a').lerp(col('#ff7b4a'),warm);halo.material.color.set('#fff3b8').lerp(col('#ffb08a'),warm);
+    const wet=weather==='pluie'||weather==='neige';
+    if(wet){sun.intensity*=.72;CLOUD.color.lerp(col('#8f9bb0'),weather==='pluie'?.5:.2);stars.visible=false;flies.forEach(o=>o.visible=false)}
+    if(season==='hiver')flies.forEach(o=>o.visible=false);
+    for(const k in owned){const u=owned[k].userData;if(u.bulb)u.bulb.emissiveIntensity=mix(k==='cabane'?1.1:1.6,k==='cabane'?0:.25,day);if(u.light)u.light.intensity=mix(9,0,day)}
     // l'astre est placé par rapport à l'écran, pour rester visible sur tous les formats
-    for(const[o,k]of[[solar,hour.sun],[moon,hour.moon]]){o.visible=k!=null;if(k==null||!now)continue;
+    for(const[o,k]of[[solar,hour.sun],[moon,hour.moon]]){o.visible=k!=null&&!wet;if(!o.visible||!now)continue;
       const e=Math.sin(PI*clamp(k)),tall=W/H<1,v=new T.Vector3(mix(-.78,.78,clamp(k)),mix(tall?-.3:-.1,tall?.84:.55,e),.5).unproject(cam).sub(cam.position).normalize();
-      o.position.copy(cam.position).addScaledVector(v,30);o.quaternion.copy(cam.quaternion);o.scale.setScalar(cam.userData.span/8)}
+      o.position.copy(cam.position).addScaledVector(v,30);o.quaternion.copy(cam.quaternion);o.scale.setScalar(cam.userData.span/(tall?13:8))}
   }
 
   /* ---------- Confettis et cœurs ---------- */
@@ -199,7 +273,7 @@ const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Fl
   const HEART=new T.ExtrudeGeometry(heart,{depth:.16,bevelSize:.06,bevelThickness:.06,bevelSegments:2});
   const zed=new T.Shape([[-.4,.5],[.4,.5],[.4,.3],[-.1,-.3],[.4,-.3],[.4,-.5],[-.4,-.5],[-.4,-.3],[.1,.3],[-.4,.3]].map(p=>new T.Vector2(...p)));
   const ZED=new T.ExtrudeGeometry(zed,{depth:.12,bevelEnabled:false});
-  const bits=[];let zz=1;
+  const bits=[];let zz=1,snores=0;
   function burst(kind,n,y=1.4){
     if(calm())return;
     for(let i=0;i<n;i++){const h=kind==='heart',o=new T.Mesh(h?HEART:TINY,mat(h?'#ff5468':['#ffd23f','#ff8058','#fff','#5fce86','#7cc6f2'][i%5]));
@@ -211,14 +285,31 @@ const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Fl
 
   /* ---------- Animation ---------- */
   let now=null,stage=-1,mood='open',action=null,nextIdle=3,blink=2,time=0,yaw=0,drag=0,dragging=false,look=[0,0],lk=[0,0],show=null,night=false;
-  const set=s=>{if(stage===s)return;stage=s;if(now)scene.remove(now.g);now=s?makeCreature(s):makeEgg();scene.add(now.g);frame()};
-  const act=(n,d)=>{action={n,t:0,d:d||{jump:.95,spin:1.05,wave:1.9,look:2.4,pet:1.3,stretch:1.6,wobble:1.1}[n]}};
+  const set=s=>{if(stage===s)return;stage=s;if(now)scene.remove(now.g);now=s?makeCreature(s):makeEgg();dress();scene.add(now.g);frame()};
+  const act=(n,d)=>{action={n,t:0,d:d||{jump:.95,spin:1.05,wave:1.9,look:2.4,pet:1.3,stretch:1.6,wobble:1.1,eat:2.5,head:.42}[n]}};
+  // coussin
+  const cushion=new T.Group();cushion.add(ball(mat('#8f9bf0',{roughness:.95}),1.28,.24,1.02,0,.16,.05));for(const k of[-1,1])cushion.add(ball(mat('#ffd23f'),.1,.1,.1,k*1.24,.16,.05));cushion.visible=false;scene.add(cushion);
+  // repas
+  let meal=null;
+  function serve(id){if(meal)scene.remove(meal);meal=FOOD[id]();meal.position.set(0,.5,4);scene.add(meal);act('eat')}
+  // jeu de balle : elle part vers la créature, revient vers toi, et il faut la toucher à temps
+  let game=null;
+  const ballO=new T.Group();{const g=new T.Mesh(new T.SphereGeometry(.3,28,20),mat('#ffffff',{roughness:.35}));g.castShadow=true;ballO.add(g);[['#e2574c',0],['#4fb3f6',PI/3],['#ffd23f',PI*2/3]].forEach(([c,a])=>{const o=new T.Mesh(new T.SphereGeometry(.303,10,20,0,PI/3.1),mat(c,{roughness:.35}));o.rotation.y=a*2;ballO.add(o)})}ballO.visible=false;scene.add(ballO);
+  const me=()=>new T.Vector3(game.x,.95,4.4),her=()=>new T.Vector3(0,now.height*.6,1.05);
+  function play(dt){
+    const q=game;q.t+=dt/q.d;ballO.rotation.x+=dt*(q.to?-7:7);ballO.rotation.z+=dt*2;
+    if(q.over){q.v-=9*dt;ballO.position.y+=q.v*dt;ballO.position.x+=dt*1.6*(q.x<0?-1:1);if(ballO.position.y<.1&&q.v<0){ballO.position.y=.1;q.v*=-.5}if((q.over-=dt)<=0){ballO.visible=false;game=null}return}
+    const k=Math.min(1,q.t),a=q.to?me():her(),b=q.to?her():me();ballO.position.lerpVectors(a,b,k);ballO.position.y+=Math.sin(k*PI)*(q.to?.9:1.15);
+    ballO.scale.setScalar(!q.to&&q.t>.55?1.12+.06*Math.sin(time*18):1);
+    if(q.to&&q.t>=1){q.to=false;q.t=0;q.x=rnd(-.9,.9);act('head');q.cb('retour',q.n)}
+    else if(!q.to&&q.t>1.32){q.over=1.2;q.v=1.5;q.cb('fin',q.n)}
+  }
   function pose(dt){
     const c=now,g=c.g,base=c.s?[0,.74,.82,.9,.96,1.02][c.s]:.86;
     let y=0,sq=0,ry=yaw+drag,rz=0,rx=0,armL=0,armR=0,earK=0,topK=0,tailK=1;
     const slow=mood==='sleep'?.55:1,br=Math.sin(time*2.3*slow);
     sq+=br*(mood==='sleep'?.028:.014);
-    if(!action&&!show&&(nextIdle-=dt)<0&&mood!=='sleep'){nextIdle=rnd(3.5,7);const l=c.s?mood==='happy'?['jump','spin','wave']:['wave','look','stretch','look','jump']:['wobble'];act(l[Math.floor(Math.random()*l.length)])}
+    if(!action&&!show&&!game&&(nextIdle-=dt)<0&&mood!=='sleep'){nextIdle=rnd(3.5,7);const l=c.s?mood==='happy'?['jump','spin','wave']:['wave','look','stretch','look','jump']:['wobble'];act(l[Math.floor(Math.random()*l.length)])}
     if(c.s&&mood==='happy'&&!action){const b=Math.abs(Math.sin(time*4.2));y+=b*.13;sq+=(b-.5)*.05;rz+=Math.sin(time*4.2)*.05;armL=armR=.5+.3*Math.sin(time*8.4)}
     if(action){
       const a=action;a.t+=dt;const k=clamp(a.t/a.d),env=Math.sin(k*PI);
@@ -232,11 +323,17 @@ const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Fl
       if(a.n==='look'){ry+=Math.sin(k*PI*2)*.5;rx+=.04*env}
       if(a.n==='stretch'){sq+=.09*env;armL=armR=2.6*env;earK=-.15*env}
       if(a.n==='pet'){rz+=Math.sin(a.t*19)*.09*(1-k);sq-=.05*env;earK=.3*env;tailK=3}
+      if(a.n==='head'){y+=Math.sin(k*PI)*.42;rx+=.22*env;earK=-.3*env}
+      if(a.n==='eat'&&meal){const near=smooth(0,.2,k),bites=k<.24?0:k<.44?1:k<.64?2:3,p=new T.Vector3(0,1.22*base,1.12*base);meal.position.lerpVectors(new T.Vector3(0,.5,4),p,near);meal.scale.setScalar(Math.max(.001,1.15-bites*.36));
+        if(bites!==a.b&&bites){for(let i=0;i<5;i++){const o=new T.Mesh(TINY,mat('#e8b27a'));o.position.copy(p);bits.push({o,s:.035,t:0,d:.7,v:[rnd(-1,1),rnd(.6,1.6),rnd(.2,1)],g:-6,w:0});scene.add(o)}}a.b=bites;
+        armL=armR=.9*near*(1-smooth(.85,1,k));sq+=.02*Math.sin(a.t*16)*near;if(k>.75){scene.remove(meal);meal=null}}
       if(a.n==='wobble'){rz+=Math.sin(a.t*17)*.15*(1-k);y+=.04*Math.abs(Math.sin(a.t*17))*(1-k)}
-      if(k>=1)action=null;
+      if(k>=1){if(a.n==='eat'){if(meal){scene.remove(meal);meal=null}burst('heart',4,c.height*.75)}action=null}
     }
     if(show){({y,sq,ry,rz}=evolve(dt,{y,sq,ry,rz}));if(now!==c)return}
     lk[0]+=(look[0]-lk[0])*Math.min(1,dt*5);lk[1]+=(look[1]-lk[1])*Math.min(1,dt*5);
+    const lying=bed&&c.s&&!show&&!close;cushion.visible=!!lying;if(lying){y+=.3;cushion.scale.setScalar(base)}
+    if(c.s){const w=c.faces.happy[2];w.scale.y=action?.n==='eat'?.35+.65*Math.abs(Math.sin(action.t*9)):1}
     g.position.y=y;g.rotation.set(rx+(c.s?lk[1]*.1:0),ry+(c.s?lk[0]*.35:0),rz);
     const S=base*(show?show.scale??1:1);g.scale.set(S*(1-sq*.55),S*(1+sq),S*(1-sq*.55));
     if(!c.s){crack(c,show?1:c.crack);return}
@@ -246,7 +343,7 @@ const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Fl
     if(c.tail){c.tail.rotation.y=Math.sin(time*2.4*tailK*slow)*.2;c.tail.rotation.z=Math.sin(time*1.7)*.05}
     if((blink-=dt)<0)blink=Math.random()<.2?.32:rnd(2,5);
     const lid=blink<.14?Math.max(.08,Math.abs(blink/.07-1)):1;c.faces.open.slice(0,2).forEach(o=>o.scale.y=lid);
-    face(c,action&&['pet','spin','jump','stretch'].includes(action.n)||show?.happy?'happy':mood);
+    face(c,action&&['pet','spin','jump','stretch','eat','head'].includes(action.n)||show?.happy?'happy':mood);
   }
   // éclosion ou passage à l'étape suivante
   function evolve(dt,p){
@@ -291,7 +388,8 @@ const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Fl
     clouds.forEach((c,i)=>{c.position.x+=dt*.09*(1+i*.3);if(c.position.x>8)c.position.x=-8});
     for(let i=bits.length;i--;){const b=bits[i];b.t+=dt;b.v[1]+=b.g*dt;b.o.position.x+=b.v[0]*dt;b.o.position.y+=b.v[1]*dt;b.o.position.z+=b.v[2]*dt;b.o.rotation.z+=b.w*dt;b.o.scale.setScalar(b.s*(1-smooth(.65,1,b.t/b.d)));if(b.t>b.d){scene.remove(b.o);b.o.material.dispose();bits.splice(i,1)}}
     flies.forEach(o=>{if(!o.visible)return;const u=o.userData,q=time+u.p;o.position.set(u.x+Math.sin(q*.6)*.35,u.y+Math.sin(q*.9)*.25,u.z+Math.cos(q*.5)*.3);o.material.opacity=.25+.75*Math.pow(Math.sin(q*1.3),2)});
-    if(mood==='sleep'&&!action&&!show&&(zz-=dt)<0){zz=1.5;snore()}
+    fall(dt);if(game)play(dt);if(owned.mare){const d=owned.mare.userData.duck;d.position.x=Math.cos(time*.35)*.3;d.position.z=Math.sin(time*.35)*.3;d.rotation.y=-time*.35}
+    if(mood==='sleep'&&!action&&!show&&(zz-=dt)<0){zz=1.5;snore();if((snores=(snores+1)%3)===1)api.onsnore?.()}
     draw();
   }
   const still=()=>{if(calm()&&now){pose(0);draw()}};
@@ -304,7 +402,21 @@ const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Fl
     garden(f,t){setGarden(f,t);still()},
     ground(g){ground.material.color.set(g);still()},
     hour(h){hour=h;sky();still()},
-    act(n){if(calm()||show)return;if(!now.s)n='wobble';act(n);if(n==='pet')burst('heart',5,now.height*.75);if(n==='jump'||n==='spin')burst('confetti',10,now.height*.7)},
+    season(se,we){setWeather(se,we);sky();still()},
+    wear(o){const k=JSON.stringify(o);if(k===api._w)return;api._w=k;worn=o;dress();still()},
+    bed(b){if(bed===b)return;bed=b;dress();still()},
+    decor(ids){setDecor(ids);still()},
+    eat(id){if(calm()||show||!now.s)return;serve(id)},
+    ball(cb){if(calm()||show||game||!now.s)return;game={to:true,t:0,d:1,n:0,x:0,cb};ballO.visible=true},
+    hit(){const q=game;if(!q||q.over||q.to||q.t<.5)return false;q.n++;q.to=true;q.t=0;q.d=Math.max(.58,1-.03*q.n);q.cb('touche',q.n);return true},
+    stopBall(){if(game){game=null;ballO.visible=false}},
+    get playing(){return !!game&&!game.over},
+    itemThumbs(){ // une petite image de chaque article
+      const keep=[decor.visible,disc.visible,cushion.visible,R.getPixelRatio()],out={},real=hour;if(now)now.g.visible=false;hour={day:1,warm:0,sun:.3,moon:null};sky();sun.intensity=2.3;decor.visible=disc.visible=cushion.visible=false;R.setPixelRatio(1);R.setSize(200,200,false);
+      const all={...WEAR,...FOOD};for(const k in DECOR)all[k]=DECOR[k][2];const v=new T.PerspectiveCamera(26,1,.1,50);
+      for(const k in all){const o=all[k]();scene.add(o);const b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),q=b.getSize(new T.Vector3()).length()/2;v.position.set(c.x+q*.9,c.y+q*1.1,c.z+q*4.4);v.lookAt(c);R.render(scene,v);out[k]=canvas.toDataURL('image/png');scene.remove(o)}
+      [decor.visible,disc.visible,cushion.visible]=keep;R.setPixelRatio(keep[3]);if(now)now.g.visible=true;hour=real;if(W){R.setSize(W,H,false);frame()}sky();draw();return out},
+    act(n){if(calm()||show||action?.n==='eat'||game)return;if(!now.s)n='wobble';act(n);if(n==='pet')burst('heart',5,now.height*.75);if(n==='jump'||n==='spin')burst('confetti',10,now.height*.7)},
     evolve(from,to,done){if(calm()){set(to);still();done();return}show=null;set(from);action=null;show={from,to,t:0,phase:0,done}},
     rest(){if(show?.shell)scene.remove(show.shell.g);show=null},
     drag(dx,on){dragging=on;if(on)drag+=dx*.012},
@@ -312,7 +424,7 @@ const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Fl
     box(){return now&&W?{top:px(now.height),foot:px(0),h:H}:null},
     thumbs(n){ // un portrait fixe par étape
       const keep=[now,stage,decor.visible,disc.visible,R.getPixelRatio()],out=[];if(now)scene.remove(now.g);
-      const real=hour;hour={day:1,warm:0,sun:.3,moon:null};sky();decor.visible=false;disc.visible=true;R.setPixelRatio(1);R.setSize(300,300,false);
+      const real=hour;hour={day:1,warm:0,sun:.3,moon:null};sky();cushion.visible=false;decor.visible=false;disc.visible=true;R.setPixelRatio(1);R.setSize(300,300,false);
       for(let s=0;s<n;s++){now=s?makeCreature(s):makeEgg();now.g.rotation.y=s?-.18:0;if(s)now.arms.forEach((o,i)=>o.rotation.z=(i?1:-1)*.3);scene.add(now.g);view(s,1,true);R.render(scene,cam);out.push(canvas.toDataURL('image/png'));scene.remove(now.g)}
       [now,stage,decor.visible,disc.visible]=keep;R.setPixelRatio(keep[4]);if(now)scene.add(now.g);hour=real;if(W){R.setSize(W,H,false);frame()}sky();return out;
     }};

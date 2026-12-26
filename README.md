@@ -27,3 +27,10 @@ La créature, l'œuf et le jardin sont modélisés et animés dans `assets/world
 ## Jour et nuit
 
 Le ciel suit l'horloge de l'appareil, avec un lever et un coucher du soleil calculés selon la date et le fuseau (sans localisation, donc approximatifs). Les saluts (`HELLO`) et les blagues (`JOKES`) sont dans `index.html`.
+
+## Boutique, repas, jeux, sons
+
+- Chaque point gagné donne une pièce. Dépenser ne baisse jamais les points. Articles et prix : `ITEMS` dans `index.html`, modèles 3D dans `assets/world.js`.
+- La créature mange (4 fois par jour), joue à la balle et dort. Ses humeurs sont des envies, sans aucune punition.
+- Les sons sont fabriqués par le navigateur dans `assets/sound.js`, sans fichier audio.
+- La saison suit le calendrier. La météo est inventée et change toutes les six heures : ce n'est pas la météo réelle.
