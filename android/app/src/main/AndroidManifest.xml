@@ -2,7 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <application android:label="Nelia" android:icon="@mipmap/ic_launcher" android:theme="@style/Nelia" android:allowBackup="true">
+    <application android:label="Nelia" android:icon="@mipmap/ic_launcher" android:theme="@style/Nelia" android:allowBackup="true"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
         <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:exported="true" android:label="Nelia">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://jeu-de-nelia.onrender.com/" />
@@ -30,6 +31,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+        <!-- la bibliothèque active cet écran à chaque lancement : sans cette déclaration, l'appli plante -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://jeu-de-nelia.onrender.com/" />
+        </activity>
+        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false" />
+        <activity android:name="com.google.androidbrowserhelper.trusted.WebViewFallbackActivity" android:exported="false" android:configChanges="orientation|screenSize" />
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" android:exported="false" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fichiers" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/chemins" />
